@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RuneScape 3 Asset Studio by TigerFang</title>
+  <link rel="icon" href="studio.ico">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="runtime/boot.js"></script>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>RuneScape 3 Asset Studio by TigerFang</h1><div class="source">RuneScape 3 <span>·</span> OpenRS2 cache 2773 / build 951</div></div></div>
+    <nav class="actions" aria-label="Files">
+      <button id="open-outfit">Open outfit</button>
+      <button id="save-outfit" disabled>Save outfit</button>
+      <button id="export-glb" disabled>Export GLB</button>
+      <button id="export-blend" class="primary" disabled>Export Blender</button>
+    </nav>
+  </header>
+  <main class="workspace">
+    <aside class="panel catalog" aria-labelledby="catalog-title">
+      <div class="panel-top"><h2 id="catalog-title">Asset library</h2>
+        <div class="tabs" aria-label="Asset type">
+          <button type="button" data-library="items" aria-pressed="true">Items</button>
+          <button type="button" data-library="npcs" aria-pressed="false">NPCs</button>
+          <button type="button" data-library="locs" aria-pressed="false">Objects</button>
+          <button type="button" data-library="map" aria-pressed="false">Map</button>
+          <button type="button" data-library="kits" aria-pressed="false">Body kits</button>
+          <button type="button" data-library="models" aria-pressed="false">Models</button>
+          <button type="button" data-library="favorites" aria-pressed="false">Favorites</button>
+        </div>
+        <form id="search-form" role="search">
+          <label class="sr-only" for="search">Search assets</label>
+          <input id="search" type="search" placeholder="Item name or ID" autocomplete="off">
+          <button id="view-id" type="submit" hidden>View</button>
+        </form>
+        <label class="field" id="filter-field">Equipment slot <select id="slot-filter"></select></label>
+        <div id="variant-tools" class="variant-tools" hidden>
+          <label class="field" for="sort-assets">Sort variants
+            <select id="sort-assets">
+              <option value="animations">Most linked animations</option>
+              <option value="name">Name and ID</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="all-variants"> Show all name variants</label>
+        </div>
+        <form id="map-form" hidden>
+          <label class="field">Location preset
+            <select id="map-preset">
+              <option value="lumbridge">Lumbridge</option>
+              <option value="draynor">Draynor Village</option>
+              <option value="varrock">Varrock</option>
+              <option value="exchange">Grand Exchange</option>
+              <option value="falador">Falador</option>
+              <option value="custom">Custom coordinates</option>
+            </select>
+          </label>
+          <div class="map-fields">
+            <label class="field">Tile X <input id="map-x" type="number" min="0" max="8191" required value="3222"></label>
+            <label class="field">Tile Y <input id="map-z" type="number" min="0" max="12799" required value="3218"></label>
+          </div>
+          <div class="map-fields">
+            <label class="field">Map area
+              <select id="map-size"><option value="1">64 × 64 tiles</option><option value="2">128 × 128 tiles</option></select>
+            </label>
+            <label class="field">Include up to
+              <select id="map-level"><option value="3">Top floor</option><option value="2">2nd floor</option><option value="1">1st floor</option><option value="0">Ground level</option></select>
+            </label>
+          </div>
+          <details id="map-grid-details"><summary>Choose a nearby map square</summary><div id="map-grid" aria-label="Nearby map squares"></div></details>
+          <label class="check"><input type="checkbox" id="map-scenery" checked> Include scenery</label>
+          <button id="load-map" class="primary" type="submit">Load map area</button>
+        </form>
+        <p id="library-status" class="muted" role="status"></p>
+      </div>
+      <ul id="results" class="results" aria-label="Search results"></ul>
+      <button id="more" class="more" hidden>Show more</button>
+    </aside>
+
+    <section class="studio" aria-labelledby="current-title">
+      <div class="studio-bar">
+        <div class="studio-heading"><div id="view-kind" class="view-kind">Character preview</div><h2 id="current-title">Casual avatar</h2></div>
+        <div class="view-buttons studio-nav">
+          <button id="favorite-model" hidden>☆ Favorite</button>
+          <button id="back-to-map" hidden>Back to map</button>
+          <button id="back-to-outfit" hidden>Back to outfit</button>
+        </div>
+      </div>
+      <div class="viewport">
+        <canvas id="preview" aria-label="Interactive 3D model"></canvas>
+        <div id="loading" class="loading"><span class="spinner" aria-hidden="true"></span><span id="loading-text">Opening the online cache…</span><button id="retry-engine" type="button" hidden>Retry</button></div>
+        <div class="axis" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <div class="studio-tools">
+        <div id="animation-controls">
+          <label class="field inline" for="animation">Animation
+            <select id="animation" disabled><option value="-1">Rest pose</option></select>
+          </label>
+          <button id="find-animation" aria-controls="animation-dialog" aria-expanded="false" disabled>Find animation</button>
+        </div>
+        <div class="view-buttons">
+          <button id="view-front" disabled>Front</button>
+          <button id="view-back" disabled>Back</button>
+          <button id="frame-view" disabled>Frame</button>
+        </div>
+      </div>
+      <div class="studio-foot"><span>Drag to orbit · Scroll to zoom · Right-drag to pan</span><span id="mesh-count"></span></div>
+    </section>
+
+    <aside class="panel outfit" aria-labelledby="outfit-title">
+      <div class="panel-top">
+        <h2 id="outfit-title">Character outfit</h2>
+        <label class="sr-only" for="preset">Starting outfit</label>
+        <select id="preset">
+          <option value="" disabled selected>Choose a starting outfit</option>
+          <option value="tiger">TigerFang · public snapshot</option>
+          <option value="starter">Casual avatar · starter outfit</option>
+        </select>
+        <button id="import-player" class="full">Load RS3 player or code</button>
+        <div class="outfit-actions">
+          <button id="reset-outfit" disabled>Remove all customizations</button>
+          <button id="undo-reset" hidden>Undo</button>
+        </div>
+      </div>
+      <div id="outfit-info">
+        <ul id="slots" class="slots" aria-label="Equipment slots"></ul>
+        <details id="palette" hidden>
+          <summary>Appearance colors</summary>
+          <div id="colors"></div>
+        </details>
+      </div>
+    </aside>
+  </main>
+  <footer class="statusbar"><p id="status" role="status">Connecting to OpenRS2…</p><a href="https://archive.openrs2.org/caches/runescape/2773" target="_blank" rel="noreferrer">Cache source ↗</a></footer>
+  <dialog id="player-dialog">
+    <form id="player-form">
+      <div class="dialog-top"><h2>Load an appearance</h2><button id="cancel-player" type="button" aria-label="Close">×</button></div>
+      <label class="field">RS3 player name <input name="player" id="player-name" maxlength="12" placeholder="TigerFang" autocomplete="off"></label>
+      <p class="muted">s’s last RS3 photo booth visit.</p>
+      <label class="field">Or paste an appearance code <textarea name="code" id="player-code" rows="3" spellcheck="false"></textarea></label>
+      <div class="dialog-actions"><button id="copy-code" type="button" disabled>Copy current code</button><button type="submit" class="primary">Load appearance</button></div>
+      <p id="player-error" class="error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="animation-dialog" aria-labelledby="animation-title">
+    <div id="animation-titlebar" class="dialog-top">
+      <button id="move-animation" type="button" aria-label="Move animation picker with arrow keys" title="Drag the title bar or use the arrow keys">⠿</button>
+      <h2 id="animation-title">Find an animation</h2>
+      <button id="close-animation" type="button" aria-label="Close animation picker">×</button>
+    </div>
+    <form id="animation-search-form">
+      <label class="field" for="sequence-search">Animation name or sequence ID
+        <input id="sequence-search" type="search" placeholder="Attack, walk, or a sequence ID" autocomplete="off">
+      </label>
+      <button id="sequence-submit" type="submit">Preview ID</button>
+    </form>
+    <div class="sequence-tools">
+      <button id="attack-sequences" type="button">Attack</button>
+      <button id="favorite-sequences" type="button" aria-controls="sequence-results" aria-pressed="false">Favorites</button>
+      <label class="check" id="related-sequence-filter"><input type="checkbox" id="related-sequences" checked> Related to this model</label>
+    </div>
+    <div class="sequence-now">
+      <p id="sequence-preview" role="status"></p>
+      <button id="favorite-playing-sequence" class="favorite-star" type="button" hidden>☆</button>
+    </div>
+    <p id="sequence-status" class="muted" role="status"></p>
+    <ul id="sequence-results" class="results" aria-label="Matching animations"></ul>
+  </dialog>
+  <input type="file" id="outfit-file" accept=".json" hidden>
+</body>
+</html>
