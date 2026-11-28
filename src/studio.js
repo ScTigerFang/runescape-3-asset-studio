@@ -931,49 +931,59 @@
         setTimeout(() => URL.revokeObjectURL(url), 30_000);
     }
 
-    function exportModel(ext) {
+    function exportName(ext) {
         const sequence = displayed.sequences?.[currentAnimation];
-        const name = safeName(displayed.name + (sequence ? " - " + sequence : "")) + "." + ext;
+        return safeName(displayed.name + (sequence ? " - " + sequence : "")) + "." + ext;
+    }
+
+    function exportGlb() {
+        const name = exportName("glb");
         let handlePromise;
         if ("showSaveFilePicker" in window) {
-            const description = ext === "glb" ? "glTF Binary" : "Blender project";
             handlePromise = window.showSaveFilePicker({
                 suggestedName: name, id: "rune-studio-export",
-                types: [{ description, accept: { "application/octet-stream": ["." + ext] } }]
+                types: [{ description: "glTF Binary", accept: { "application/octet-stream": [".glb"] } }]
             }).catch(error => {
                 if (error.name === "AbortError") return null;
                 if (error.name === "SecurityError" || error.name === "NotAllowedError") return undefined;
                 throw error;
             });
         }
-        const message = shownKind === "map" ? "Baking terrain textures…"
-            : ext === "glb" ? "Preparing the GLB…" : "Saving the Blender project…";
+        const message = shownKind === "map" ? "Baking terrain textures…" : "Preparing the GLB…";
         return run(message, async () => {
             const handle = await handlePromise;
             if (handle === null) return showStatus("Export canceled.");
             const glb = await viewport.exportGlb(currentAnimation);
-            let blob = new Blob([glb], { type: "model/gltf-binary" });
-            if (ext === "blend") {
-                el("loading-text").textContent = "Saving the Blender project…";
-                showStatus("Saving the Blender project…");
-                const response = await fetch("/api/blend", {
-                    method: "POST", body: blob,
-                    headers: { "Content-Type": "application/octet-stream", "X-Rune-Studio": "1" }
-                });
-                if (!response.ok) throw new Error(await response.text());
-                if (handle && response.body) {
-                    await response.body.pipeTo(await handle.createWritable());
-                    showStatus("Exported " + name + ".");
-                    return;
-                }
-                blob = await response.blob();
-            }
+            const blob = new Blob([glb], { type: "model/gltf-binary" });
             if (handle) {
                 const writer = await handle.createWritable();
                 try { await writer.write(blob); await writer.close(); }
                 catch (error) { await writer.abort().catch(() => {}); throw error; }
             } else download(blob, name);
             showStatus("Exported " + name + ".");
+        });
+    }
+
+    function exportBlender() {
+        const name = exportName("blend");
+        const message = shownKind === "map" ? "Baking terrain textures…" : "Preparing the Blender project…";
+        return run(message, async () => {
+            const glb = await viewport.exportGlb(currentAnimation);
+            el("loading-text").textContent = "Converting the model. Choose a save location when prompted.";
+            showStatus("Converting the model. Choose a save location when prompted.");
+            const response = await fetch("/api/blend?" + new URLSearchParams({ name }), {
+                method: "POST", body: glb,
+                headers: { "Content-Type": "application/octet-stream", "X-Rune-Studio": "1" }
+            });
+            if (!response.ok) throw new Error(await response.text());
+            if (response.status === 204) return showStatus("Export canceled.");
+            if (response.headers.get("Content-Type") === "application/json") {
+                const saved = await response.json();
+                return showStatus("Saved " + saved.name + ".");
+            }
+            const blob = await response.blob();
+            download(blob, name);
+            showStatus("Downloaded " + name + ".");
         });
     }
 
@@ -1100,8 +1110,8 @@
                 showStatus(saved.name + " outfit opened.");
             });
         });
-        el("export-glb").addEventListener("click", () => exportModel("glb"));
-        el("export-blend").addEventListener("click", () => exportModel("blend"));
+        el("export-glb").addEventListener("click", exportGlb);
+        el("export-blend").addEventListener("click", exportBlender);
         el("view-front").addEventListener("click", () => viewport.frame(0, shownKind === "map"));
         el("view-back").addEventListener("click", () => viewport.frame(Math.PI));
         el("frame-view").addEventListener("click", () => viewport.frame());

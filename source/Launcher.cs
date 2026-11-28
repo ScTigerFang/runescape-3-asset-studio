@@ -9,11 +9,17 @@ internal static class Launcher
 {
     private const int DefaultPort = 47361;
     private const string AppTitle = "RuneScape 3 Asset Studio by TigerFang";
-    private const string HealthMarker = "rune-asset-studio-desktop/1";
+    private const string HealthMarker = "rune-asset-studio-desktop/2";
 
     [STAThread]
-    private static void Main()
+    private static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--save-blend")
+        {
+            try { return SaveBlenderProject(args[1], args[2]); }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+        }
+
         try
         {
             string folder = AppDomain.CurrentDomain.BaseDirectory;
@@ -27,10 +33,71 @@ internal static class Launcher
             if (!ServerIsRunning(url))
                 StartServer(folder, port, url);
             OpenAppWindow(url);
+            return 0;
         }
         catch (Exception error)
         {
             MessageBox.Show(error.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    // The loopback service uses a separate invocation so the dialog runs on an STA thread.
+    private static int SaveBlenderProject(string source, string suggestedName)
+    {
+        using (var dialog = new SaveFileDialog {
+            Title = "Save Blender project",
+            Filter = "Blender project (*.blend)|*.blend",
+            DefaultExt = "blend",
+            AddExtension = true,
+            CheckPathExists = true,
+            OverwritePrompt = true,
+            RestoreDirectory = true,
+            FileName = suggestedName
+        })
+        using (var owner = new Form {
+            Text = "RuneScape 3 Asset Studio export",
+            StartPosition = FormStartPosition.CenterScreen,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            ControlBox = false,
+            TopMost = true,
+            Width = 320,
+            Height = 96
+        })
+        {
+            owner.Show();
+            if (dialog.ShowDialog(owner) != DialogResult.OK) return 2;
+            PublishProject(source, dialog.FileName);
+            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+            Console.WriteLine(Path.GetFileName(dialog.FileName));
+            return 0;
+        }
+    }
+
+    private static void PublishProject(string source, string destination)
+    {
+        bool replace = File.Exists(destination);
+        string staging = Path.Combine(Path.GetDirectoryName(destination),
+            ".rune-studio-" + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            using (var input = File.OpenRead(source))
+            using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                input.CopyTo(output);
+                if (output.Length != input.Length || output.Length == 0)
+                    throw new IOException("The Blender project copy is incomplete.");
+                output.Flush(true);
+            }
+
+            if (replace)
+                File.Replace(staging, destination, null);
+            else
+                File.Move(staging, destination);
+        }
+        finally
+        {
+            if (File.Exists(staging)) File.Delete(staging);
         }
     }
 
@@ -62,7 +129,7 @@ internal static class Launcher
         }
         if (ServerIsRunning(url)) return;
         throw new InvalidOperationException(
-            "The Studio could not start on port " + port + ". Close any older Studio session and try again.");
+            "The Studio could not start on port " + port + ". If you recently updated the Studio, restart Windows and open the new version.");
     }
 
     private static bool ServerIsRunning(string url)

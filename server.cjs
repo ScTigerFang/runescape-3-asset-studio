@@ -34,7 +34,28 @@ function findBlender() {
         .find(candidate => candidate && fs.existsSync(candidate));
 }
 
-async function convert(req, res) {
+function projectFileName(suggestedName) {
+    const stem = suggestedName.replace(/\.blend$/i, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+        .trim().replace(/[. ]+$/, "").slice(0, 90) || "Rune asset";
+    const reserved = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(stem);
+    return (reserved ? "_" : "") + stem + ".blend";
+}
+
+async function saveProject(res, launcher, output, name) {
+    try {
+        const { stdout } = await run(launcher, ["--save-blend", output, name], { cwd: __dirname });
+        return respond(res, 200, JSON.stringify({ name: stdout.trim() || name }), "application/json");
+    } catch (error) {
+        if (error.code === 2) {
+            res.writeHead(204).end();
+            return;
+        }
+        console.error(error.stderr || error.message);
+        return respond(res, 409, "Windows could not save the Blender project. Try a new filename or a different folder.");
+    }
+}
+
+async function convert(req, res, suggestedName) {
     if (req.headers.origin !== origin || req.headers["x-rune-studio"] !== "1") {
         return respond(res, 403, "Open Rune Asset Studio to export a Blender project.");
     }
@@ -75,6 +96,13 @@ async function convert(req, res) {
             return respond(res, 502, "Blender could not save this project. Try exporting GLB.");
         }
         const stat = await fsp.stat(output);
+        if (!stat.isFile() || stat.size === 0) {
+            return respond(res, 502, "Blender did not create a project. Try exporting GLB.");
+        }
+        const launcher = path.join(__dirname, "RuneScape 3 Asset Studio by TigerFang.exe");
+        if (suggestedName && fs.existsSync(launcher)) {
+            return await saveProject(res, launcher, output, projectFileName(suggestedName));
+        }
         res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": stat.size });
         await pipeline(fs.createReadStream(output), res);
     } finally {
@@ -104,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/1");
+            return respond(res, 200, "rune-asset-studio-desktop/2");
         }
         if (url.pathname === "/api/appearance" && req.method === "GET") {
             const name = url.searchParams.get("name")?.trim();
@@ -120,7 +148,7 @@ const server = http.createServer(async (req, res) => {
             return respond(res, 200, result);
         }
         if (url.pathname === "/api/blend" && req.method === "POST") {
-            return await convert(req, res);
+            return await convert(req, res, url.searchParams.get("name"));
         }
         if (req.method !== "GET") return respond(res, 405, "Method not allowed.");
 

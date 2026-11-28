@@ -8,6 +8,8 @@ A portable Windows tool for building RuneScape 3 outfits, previewing characters 
 2. Right-click the ZIP and choose **Extract All**.
 3. Open **RuneScape 3 Asset Studio by TigerFang.exe** in the extracted folder. Keep the files in that folder together.
 
+When upgrading from v0.1.0, restart Windows before opening the new release so it can start its updated local service.
+
 Use 64-bit Windows 10 or 11 with a WebGL-capable browser. The launcher opens a dedicated Edge or Chrome window when it finds either browser. Node.js is included. An internet connection is required to fetch the reader and uncached assets. Blender is optional for GLB export and required for direct `.blend` export.
 
 ## Use the Studio
@@ -17,7 +19,7 @@ Use 64-bit Windows 10 or 11 with a WebGL-capable browser. The launcher opens a d
 - Search NPCs and objects. The library groups names and prioritizes variants with more linked animations. Star an exact ID to find it again under **Favorites**.
 - Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place.
 - Open **Map** to load a location or coordinates. Export the whole scene or select an individual object.
-- **Export GLB** saves the current preview and any selected animation for Blender or another glTF editor. **Export Blender** uses your local Blender installation to write a `.blend` file with packed textures. For a custom Blender install, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching the app.
+- **Export GLB** saves the current preview and any selected animation for Blender or another glTF editor. **Export Blender** uses your local Blender installation to write a `.blend` file with packed textures. The Windows Save dialog appears after the project is ready. For a custom Blender install, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching the app.
 
 Outfits and favorites are kept in the browser profile used by the Windows app. Use **Save outfit** to transfer an outfit between profiles or computers.
 
