@@ -977,10 +977,7 @@
             });
             if (!response.ok) throw new Error(await response.text());
             if (response.status === 204) return showStatus("Export canceled.");
-            if (response.headers.get("Content-Type") === "application/json") {
-                const saved = await response.json();
-                return showStatus("Saved " + saved.name + ".");
-            }
+            if (response.status === 201) return showStatus("Blender project saved.");
             const blob = await response.blob();
             download(blob, name);
             showStatus("Downloaded " + name + ".");

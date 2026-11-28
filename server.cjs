@@ -43,8 +43,8 @@ function projectFileName(suggestedName) {
 
 async function saveProject(res, launcher, output, name) {
     try {
-        const { stdout } = await run(launcher, ["--save-blend", output, name], { cwd: __dirname });
-        return respond(res, 200, JSON.stringify({ name: stdout.trim() || name }), "application/json");
+        await run(launcher, ["--save-blend", output, name], { cwd: __dirname });
+        return respond(res, 201, "");
     } catch (error) {
         if (error.code === 2) {
             res.writeHead(204).end();
@@ -132,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/2");
+            return respond(res, 200, "rune-asset-studio-desktop/3");
         }
         if (url.pathname === "/api/appearance" && req.method === "GET") {
             const name = url.searchParams.get("name")?.trim();

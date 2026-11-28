@@ -9,7 +9,7 @@ internal static class Launcher
 {
     private const int DefaultPort = 47361;
     private const string AppTitle = "RuneScape 3 Asset Studio by TigerFang";
-    private const string HealthMarker = "rune-asset-studio-desktop/2";
+    private const string HealthMarker = "rune-asset-studio-desktop/3";
 
     [STAThread]
     private static int Main(string[] args)
@@ -68,8 +68,6 @@ internal static class Launcher
             owner.Show();
             if (dialog.ShowDialog(owner) != DialogResult.OK) return 2;
             PublishProject(source, dialog.FileName);
-            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-            Console.WriteLine(Path.GetFileName(dialog.FileName));
             return 0;
         }
     }
