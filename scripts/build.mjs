@@ -7,7 +7,8 @@ import { build } from "esbuild-wasm";
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const file = name => path.join(projectRoot, name);
 await mkdir(file("dist/runtime"), { recursive: true });
-for (const name of ["index.html", "studio.css", "studio.js", "showcase.js", "studio.ico"]) {
+const appFiles = ["index.html", "studio.css", "studio.js", "showcase.js", "studio.ico"];
+for (const name of appFiles) {
   await copyFile(file("src/" + name), file("dist/" + name));
 }
 await cp(file("src/runtime"), file("dist/runtime"), { recursive: true });
@@ -45,3 +46,17 @@ const keyedFiles = ["upstream-tree.json", "boot.js", "studio-engine.ts", "vendor
 const sha = createHash("sha256");
 for (const name of keyedFiles) sha.update(await readFile(file("dist/runtime/" + name)));
 await writeFile(file("dist/runtime/build.json"), JSON.stringify({ revision: sha.digest("hex") }) + "\n");
+
+const { version } = JSON.parse(await readFile(file("package.json"), "utf8"));
+const buildHash = createHash("sha256").update(version);
+const buildFiles = [
+  ...appFiles.map(name => "dist/" + name),
+  ...[...keyedFiles, "esbuild.js", "esbuild.wasm"].map(name => "dist/runtime/" + name),
+  "server.cjs", "source/Launcher.cs", "source/save_blend.py"
+];
+for (const name of buildFiles) {
+  buildHash.update(name).update(await readFile(file(name)));
+}
+const buildId = buildHash.digest("hex").slice(0, 8);
+const index = await readFile(file("dist/index.html"), "utf8");
+await writeFile(file("dist/index.html"), index.replace("<!-- studio-build -->", `Windows v${version} (${buildId})`));

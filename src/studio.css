@@ -36,7 +36,8 @@ h2 { font-size: 17px; font-weight: 650; }
 .brand { display: flex; align-items: center; gap: 13px; }
 .mark { width: 32px; height: 32px; border: 1px solid #927347; border-radius: 8px; background: #252117; display: grid; place-items: center; }
 .mark::after { content: ""; width: 13px; height: 13px; border: 2px solid var(--gold); transform: rotate(45deg); box-shadow: 0 0 9px #bc8b4270; }
-.source { font-size: 11px; letter-spacing: .035em; margin-top: 3px; }
+.source { font-size: 12px; letter-spacing: .035em; margin-top: 3px; }
+.source strong { color: var(--text); font-weight: 650; }
 .source span { margin: 0 3px; }
 .actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .workspace { display: grid; grid-template-columns: minmax(278px, 315px) minmax(320px, 1fr) minmax(248px, 284px); grid-template-rows: minmax(0, 1fr); flex: 1 1 0; min-height: 0; padding: 15px; gap: 13px; }
