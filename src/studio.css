@@ -73,7 +73,7 @@ h2 { font-size: 17px; font-weight: 650; }
 #map-grid button { min-height: 23px; padding: 1px; }
 #map-grid button[aria-current="true"] { border-color: var(--gold); background: #4c3a23; }
 .more { margin: 8px 12px 10px; }
-.studio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.studio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 .studio-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .studio-heading { min-width: 0; }
 .studio-heading h2 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(21px, 2.3vw, 34px); overflow-wrap: anywhere; }
@@ -170,4 +170,32 @@ dialog::backdrop { background: #080c0999; }
   .workspace { grid-template-columns: 1fr; }
   .studio { grid-column: auto; }
   .statusbar { flex-wrap: wrap; }
+}
+
+.viewport { container-type: size; overflow: hidden; }
+.preview-frame { position: absolute; inset: 0; margin: auto; }
+.preview-frame[data-format="landscape"] { width: min(100cqw, 177.7778cqh); height: min(100cqh, 56.25cqw); }
+.preview-frame[data-format="square"] { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.preview-frame[data-format="vertical"] { width: min(100cqw, 56.25cqh); height: min(100cqh, 177.7778cqw); }
+.preview-frame:is([data-format="landscape"], [data-format="square"], [data-format="vertical"]) {
+  outline: 1px solid #a4aca066;
+  box-shadow: 0 0 0 100vmax #101211a6;
+}
+.preview-frame[data-background="studio"] { background: #19211b; }
+.preview-frame[data-background="green"] { background: #00ff00; }
+.preview-frame[data-background="transparent"] {
+  background: conic-gradient(#343b35 25%, #262c27 0 50%, #343b35 0 75%, #262c27 0) 0 0 / 20px 20px;
+}
+.preview-frame.turning #preview { pointer-events: none; }
+.showcase-panel { padding: 0 12px 9px; min-width: 0; }
+.showcase-panel summary { width: fit-content; cursor: pointer; color: var(--gold); font-weight: 650; }
+.showcase-panel[open] summary { margin-bottom: 9px; }
+.showcase-settings, .showcase-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 6px 9px; }
+.showcase-settings .field { min-width: 0; flex: 1 1 112px; }
+.showcase-settings select { width: 100%; }
+.showcase-actions { margin-top: 8px; }
+.showcase-actions button { padding-inline: 8px; }
+#showcase-video-note { margin-top: 6px; }
+@media (max-width: 800px) {
+  .studio:has(.showcase-panel[open]) { min-height: 620px; }
 }

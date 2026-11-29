@@ -1,3 +1,5 @@
+import { createShowcase } from "./showcase.js";
+
 (() => {
     "use strict";
 
@@ -37,6 +39,7 @@
     const animationFavorites = readAnimationFavorites();
 
     let viewport;
+    let showcase;
     let outfit;
     let displayed;
     let shownKind = "character";
@@ -83,6 +86,7 @@
     }
 
     function syncControls() {
+        showcase?.sync(busy, Boolean(displayed));
         for (const id of activeControls) el(id).disabled = !displayed || busy;
         el("save-outfit").disabled = !outfit || busy;
         el("open-outfit").disabled = busy;
@@ -107,6 +111,7 @@
 
     async function run(message, action, onError, showOverlay = true) {
         if (busy) return;
+        showcase?.stopPreview();
         busy = true;
         el("loading-text").textContent = message;
         el("loading").hidden = !showOverlay;
@@ -1129,6 +1134,10 @@
         try {
             if (!engine) throw new Error("The cache engine could not load. Reopen RuneScape 3 Asset Studio by TigerFang.");
             viewport = engine.makeViewport(el("preview"));
+            showcase = createShowcase({
+                viewport, run, showStatus, download,
+                assetName: () => safeName(displayed.name)
+            });
             wire();
             setLibrary("items");
             let saved;

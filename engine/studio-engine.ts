@@ -12,8 +12,8 @@ import { cacheFileJsonModes, parse } from "./src/parser/jsondecoders";
 import { cacheMajors, cacheConfigPages, internalNameFiles } from "./src/constants";
 import { packedHSL2HSL, HSL2RGB, packMapsquare } from "./src/utils";
 import {
-    AmbientLight, Box3, BufferAttribute, CanvasTexture, Group, Mesh, MeshStandardMaterial,
-    Object3D, OrthographicCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer
+    AmbientLight, Box3, BufferAttribute, CanvasTexture, Color, Group, Mesh, MeshStandardMaterial,
+    Object3D, OrthographicCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from "three";
 
 const archiveId = 2773;
@@ -456,8 +456,64 @@ function makeViewport(canvas: HTMLCanvasElement) {
         renderer.forceFrame();
     }
 
+    function capture(width: number, height: number, background?: string) {
+        const scene = renderer.getModelNode().parent;
+        if (!(scene instanceof Scene)) throw new Error("Load a model before capturing.");
+        const camera = renderer.getStandardCamera();
+        const captureCamera = camera.clone();
+        captureCamera.aspect = width / height;
+        captureCamera.updateProjectionMatrix();
+        const output = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+        output.setSize(width, height, false);
+        output.outputColorSpace = SRGBColorSpace;
+        output.setClearColor(0, 0);
+        const backdrop = background ? new Color(background) : null;
+        return {
+            canvas: output.domElement,
+            render() {
+                captureCamera.position.copy(camera.position);
+                captureCamera.quaternion.copy(camera.quaternion);
+                const previous = scene.background;
+                try {
+                    scene.background = backdrop;
+                    output.render(scene, captureCamera);
+                } finally {
+                    scene.background = previous;
+                }
+            },
+            dispose() {
+                output.dispose();
+                output.forceContextLoss();
+            }
+        };
+    }
+
+    function turntable() {
+        const bounds = new Box3().setFromObject(renderer.getModelNode(), true);
+        if (bounds.isEmpty()) throw new Error("Load a model before starting a turntable.");
+        const center = bounds.getCenter(new Vector3());
+        const camera = renderer.getStandardCamera();
+        const position = camera.position.clone();
+        const orientation = camera.quaternion.clone();
+        const offset = position.clone().sub(center);
+        const up = new Vector3(0, 1, 0);
+        const rotation = new Quaternion();
+        return {
+            render(angle: number) {
+                camera.position.copy(offset).applyAxisAngle(up, angle).add(center);
+                camera.quaternion.copy(orientation).premultiply(rotation.setFromAxisAngle(up, angle));
+                renderer.render();
+            },
+            restore() {
+                camera.position.copy(position);
+                camera.quaternion.copy(orientation);
+                renderer.forceFrame();
+            }
+        };
+    }
+
     return {
-        frame,
+        frame, capture, turntable,
         async prepare(data, animation: number) {
             if (data instanceof StudioMap) return data;
             if (!data.models?.length) throw new Error("No meshes are available for this selection.");

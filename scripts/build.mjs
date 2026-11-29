@@ -7,7 +7,7 @@ import { build } from "esbuild-wasm";
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const file = name => path.join(projectRoot, name);
 await mkdir(file("dist/runtime"), { recursive: true });
-for (const name of ["index.html", "studio.css", "studio.js", "studio.ico"]) {
+for (const name of ["index.html", "studio.css", "studio.js", "showcase.js", "studio.ico"]) {
   await copyFile(file("src/" + name), file("dist/" + name));
 }
 await cp(file("src/runtime"), file("dist/runtime"), { recursive: true });

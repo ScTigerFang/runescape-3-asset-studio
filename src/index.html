@@ -88,7 +88,9 @@
         </div>
       </div>
       <div class="viewport">
-        <canvas id="preview" aria-label="Interactive 3D model"></canvas>
+        <div id="preview-frame" class="preview-frame">
+          <canvas id="preview" aria-label="Interactive 3D model"></canvas>
+        </div>
         <div id="loading" class="loading"><span class="spinner" aria-hidden="true"></span><span id="loading-text">Opening the online cache…</span><button id="retry-engine" type="button" hidden>Retry</button></div>
         <div class="axis" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
@@ -105,6 +107,40 @@
           <button id="frame-view" disabled>Frame</button>
         </div>
       </div>
+      <details id="showcase-panel" class="showcase-panel">
+        <summary>Showcase</summary>
+        <div class="showcase-settings">
+          <label class="field">Background
+            <select id="showcase-background">
+              <option value="studio">Studio</option>
+              <option value="green">Green screen</option>
+              <option value="transparent">Transparent PNG</option>
+            </select>
+          </label>
+          <label class="field">Frame
+            <select id="showcase-format">
+              <option value="preview">Match preview</option>
+              <option value="landscape">Landscape · 16:9</option>
+              <option value="square">Square · 1:1</option>
+              <option value="vertical">Vertical · 9:16</option>
+            </select>
+          </label>
+          <label class="field">Turn duration
+            <select id="showcase-duration">
+              <option value="4">4 seconds</option>
+              <option value="6" selected>6 seconds</option>
+              <option value="10">10 seconds</option>
+            </select>
+          </label>
+        </div>
+        <div class="showcase-actions">
+          <button id="showcase-png" type="button" disabled>Save PNG</button>
+          <button id="showcase-play" type="button" aria-pressed="false" disabled>Play turntable</button>
+          <button id="showcase-video" type="button" disabled>Record video</button>
+          <button id="showcase-cancel" type="button" hidden>Cancel recording</button>
+        </div>
+        <p id="showcase-video-note" class="muted" hidden>Video recording is unavailable in this browser.</p>
+      </details>
       <div class="studio-foot"><span>Drag to orbit · Scroll to zoom · Right-drag to pan</span><span id="mesh-count"></span></div>
     </section>
 

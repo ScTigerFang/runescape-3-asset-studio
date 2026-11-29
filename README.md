@@ -19,6 +19,7 @@ Use 64-bit Windows 10 or 11 with a WebGL-capable browser. The launcher opens a d
 - Search NPCs and objects. The library groups names and prioritizes variants with more linked animations. Star an exact ID to find it again under **Favorites**.
 - Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place.
 - Open **Map** to load a location or coordinates. Export the whole scene or select an individual object.
+- Open **Showcase** to frame a thumbnail, choose green screen or transparent PNG, and record a turntable in MP4 or WebM.
 - **Export GLB** saves the current preview and any selected animation for Blender or another glTF editor. **Export Blender** uses your local Blender installation to write a `.blend` file with packed textures. The Windows Save dialog appears after the project is ready. For a custom Blender install, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching the app.
 
 Outfits and favorites are kept in the browser profile used by the Windows app. Use **Save outfit** to transfer an outfit between profiles or computers.
