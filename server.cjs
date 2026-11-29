@@ -132,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/7");
+            return respond(res, 200, "rune-asset-studio-desktop/8");
         }
         if (url.pathname === "/api/appearance" && req.method === "GET") {
             const name = url.searchParams.get("name")?.trim();
