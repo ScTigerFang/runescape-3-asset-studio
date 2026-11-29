@@ -17,6 +17,7 @@ Use 64-bit Windows 10 or 11 with a WebGL-capable browser. The launcher opens a d
 - Choose **Load RS3 player or code** to load a public appearance by display name or paste a saved appearance code. A public appearance is the player's saved photo-booth snapshot. **Open outfit** and **Save outfit** let you share an editable Studio outfit file.
 - Search items by name or ID. Use **Equip** or **Swap** to build an outfit. **Remove all customizations** restores the default body kits and colors. **Undo** restores the previous outfit.
 - Search NPCs and objects. The library groups names and prioritizes variants with more linked animations. Star an exact ID to find it again under **Favorites**.
+- Pause a playing clip to hold a pose or choose a speed from 0.25× to 2×. Turntable videos use the preview speed.
 - Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place.
 - Open **Map** to load a location or coordinates. Export the whole scene or select an individual object.
 - Open **Showcase** to frame a thumbnail, choose green screen or transparent PNG, and record a turntable in MP4 or WebM.

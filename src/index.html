@@ -100,6 +100,19 @@
             <select id="animation" disabled><option value="-1">Rest pose</option></select>
           </label>
           <button id="find-animation" aria-controls="animation-dialog" aria-expanded="false" disabled>Find animation</button>
+          <div class="playback-controls">
+            <button id="animation-playback" type="button" disabled>Pause</button>
+            <label class="field inline" for="animation-speed">Speed
+              <select id="animation-speed" aria-label="Animation playback speed" disabled>
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+          </div>
         </div>
         <div class="view-buttons">
           <button id="view-front" disabled>Front</button>

@@ -103,6 +103,7 @@ h2 { font-size: 17px; font-weight: 650; }
 .axis span:nth-child(3) { transform: rotate(140deg); background: #8faeb8; }
 .studio-tools { display: flex; justify-content: space-between; gap: 7px; padding: 10px 12px; border-top: 1px solid var(--line); }
 #animation-controls { display: flex; gap: 7px; flex-wrap: wrap; }
+.playback-controls { display: flex; align-items: center; gap: 7px; }
 #animation { max-width: min(180px, 25vw); }
 .view-buttons { display: flex; gap: 4px; }
 .view-buttons button { padding-inline: 8px; }

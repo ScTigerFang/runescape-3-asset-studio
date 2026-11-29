@@ -432,9 +432,25 @@ async function exportMap(root: Object3D) {
     }
 }
 
+class StudioModel extends RSModel {
+    playbackRate = 1;
+    private elapsed = 0;
+    private advance = (delta: number) => {
+        if (this.playbackRate === 0) return;
+        const step = delta * this.playbackRate;
+        this.elapsed += step;
+        this.updateAnimation(step, this.elapsed);
+    };
+
+    getSceneElements() {
+        return { ...super.getSceneElements(), updateAnimation: this.advance };
+    }
+}
+
 function makeViewport(canvas: HTMLCanvasElement) {
     const renderer = new ThreeJsRenderer(canvas);
-    let shown: RSModel | StudioMap | null = null;
+    let shown: StudioModel | StudioMap | null = null;
+    let playbackRate = 1;
     renderer.addSceneElement({ getSceneElements: () => ({ options: { hideFloor: true } }) });
     new ResizeObserver(() => renderer.forceFrame()).observe(canvas);
 
@@ -514,10 +530,14 @@ function makeViewport(canvas: HTMLCanvasElement) {
 
     return {
         frame, capture, turntable,
+        setPlaybackRate(rate: number) {
+            playbackRate = rate;
+            if (shown instanceof StudioModel) shown.playbackRate = rate;
+        },
         async prepare(data, animation: number) {
             if (data instanceof StudioMap) return data;
             if (!data.models?.length) throw new Error("No meshes are available for this selection.");
-            const model = new RSModel(await openCache(), data.models, data.name);
+            const model = new StudioModel(await openCache(), data.models, data.name);
             await model.model;
             const rigSeed = data.anims.default ?? data.anims.walk ?? Object.values(data.anims).find(id => Number(id) >= 0);
             if (animation >= 0) {
@@ -537,11 +557,15 @@ function makeViewport(canvas: HTMLCanvasElement) {
             }
             return model;
         },
-        show(model: RSModel | StudioMap, reframe: boolean) {
+        show(model: StudioModel | StudioMap, reframe: boolean) {
             const oldModel = shown;
             oldModel?.cleanup();
             oldModel?.rootnode.traverse(node => (node as any).geometry?.dispose());
             shown = model;
+            if (model instanceof StudioModel) {
+                model.playbackRate = playbackRate;
+                if (playbackRate === 0) model.updateAnimation(0, 0);
+            }
             // Add the model after it has loaded so an outfit change preserves the camera.
             model.addToScene(renderer);
             if (reframe) frame();

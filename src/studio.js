@@ -44,6 +44,7 @@ import { createShowcase } from "./showcase.js";
     let displayed;
     let shownKind = "character";
     let currentAnimation = -1;
+    let animationPaused = false;
     let outfitAnimation = -1;
     let resetBackup;
     let library = "items";
@@ -104,6 +105,10 @@ import { createShowcase } from "./showcase.js";
         el("undo-reset").hidden = !resetBackup;
         el("undo-reset").disabled = busy;
         el("animation").disabled = !displayed || busy || el("animation").options.length < 2;
+        const canPlay = Boolean(displayed) && !busy && shownKind !== "map" && currentAnimation >= 0;
+        el("animation-playback").disabled = !canPlay;
+        el("animation-speed").disabled = !canPlay;
+        el("animation-playback").textContent = animationPaused && currentAnimation >= 0 ? "Resume" : "Pause";
         document.querySelectorAll(".slot button, .result button[data-model-action], #colors select").forEach(control => {
             control.disabled = busy;
         });
@@ -1121,6 +1126,15 @@ import { createShowcase } from "./showcase.js";
             await showOutfit(outfit, outfitAnimation);
             showStatus(outfit.name + " is ready to edit.");
         }));
+        el("animation-playback").addEventListener("click", () => {
+            animationPaused = !animationPaused;
+            viewport.setPlaybackRate(animationPaused ? 0 : Number(el("animation-speed").value));
+            showStatus(animationPaused ? "Animation paused." : "Animation resumed.");
+            syncControls();
+        });
+        el("animation-speed").addEventListener("change", event => {
+            if (!animationPaused) viewport.setPlaybackRate(Number(event.target.value));
+        });
         el("animation").addEventListener("change", event => {
             const selected = Number(event.target.value);
             run("Preparing the animation…", async () => {
