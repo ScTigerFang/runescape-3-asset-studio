@@ -173,7 +173,7 @@ import { createShowcase } from "./showcase.js";
         const choices = Object.entries(data.anims ?? {}).filter(([, id]) => id >= 0 && id !== 32767 && id !== 65535);
         const chosen = choices.some(([, id]) => id === requestedAnimation) ? requestedAnimation : -1;
         const model = await viewport.prepare(data, chosen);
-        viewport.show(model, reframe || !displayed);
+        viewport.show(model, reframe || !displayed, kind);
         const pickerModelChanged = kind !== shownKind || data.code !== displayed?.code ||
             data.reference !== displayed?.reference;
         displayed = data;

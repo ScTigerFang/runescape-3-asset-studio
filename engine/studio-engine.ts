@@ -447,27 +447,71 @@ class StudioModel extends RSModel {
     }
 }
 
+function fitItemCamera(size: Vector3, aspect: number, fov: number, angle?: number) {
+    const flat = size.y < Math.max(size.x, size.z) * 0.35;
+    const front = size.x < size.z * 0.5 ? -Math.PI / 2 : 0;
+    const yaw = front + (angle ?? -0.38);
+    const direction = new Vector3(Math.sin(yaw), flat ? 0.85 : 0.2, Math.cos(yaw)).normalize();
+    const right = new Vector3(direction.z, 0, -direction.x).normalize();
+    const up = new Vector3().crossVectors(direction, right);
+    const half = size.clone().multiplyScalar(0.5);
+    const near = Math.min(0.1, Math.max(0.0005, size.length() * 0.025));
+    const verticalLimit = Math.tan(fov * Math.PI / 360) * 0.8;
+    const horizontalLimit = verticalLimit * aspect;
+    const corner = new Vector3();
+    let distance = near * 2;
+
+    // Fit the nearest corners as well as the silhouette so deep items stay inside the frame.
+    for (const x of [-half.x, half.x]) {
+        for (const y of [-half.y, half.y]) {
+            for (const z of [-half.z, half.z]) {
+                corner.set(x, y, z);
+                const depth = corner.dot(direction);
+                distance = Math.max(distance, depth + near * 2,
+                    depth + Math.abs(corner.dot(right)) / horizontalLimit,
+                    depth + Math.abs(corner.dot(up)) / verticalLimit);
+            }
+        }
+    }
+    return { offset: direction.multiplyScalar(distance), near };
+}
+
 function makeViewport(canvas: HTMLCanvasElement) {
     const renderer = new ThreeJsRenderer(canvas);
     let shown: StudioModel | StudioMap | null = null;
     let playbackRate = 1;
+    let shownKind = "character";
     renderer.addSceneElement({ getSceneElements: () => ({ options: { hideFloor: true } }) });
     new ResizeObserver(() => renderer.forceFrame()).observe(canvas);
 
     function frame(angle?: number, overhead = false) {
-        const box = new Box3().setFromObject(renderer.getModelNode(), true);
+        const sceneModel = renderer.getModelNode();
+        // Refresh attached skinned meshes before reading their world-space vertices.
+        sceneModel.updateMatrixWorld(true);
+        const box = new Box3().setFromObject(sceneModel, true);
         if (box.isEmpty()) return;
         const center = box.getCenter(new Vector3());
         const size = box.getSize(new Vector3());
-        const aspect = Math.max(0.25, canvas.clientWidth / canvas.clientHeight);
-        const mapping = shown instanceof StudioMap;
-        const direction = angle ?? (mapping ? -0.48 : -0.14);
-        const distance = Math.max(size.y, size.x / aspect, size.z * (mapping ? 1 : 0.85), 0.2) * 1.47;
-        const lift = mapping ? (overhead ? 1.25 : 0.82) : 0.08;
-        const horizontal = mapping ? (overhead ? 0.001 : 0.8) : 1;
-        renderer.setCameraPosition(center.clone().add(new Vector3(
-            Math.sin(direction) * distance * horizontal, distance * lift, Math.cos(direction) * distance * horizontal
-        )));
+        const aspect = Math.max(0.25, Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight));
+        const camera = renderer.getStandardCamera();
+        let offset: Vector3;
+        if (shownKind === "items") {
+            const fit = fitItemCamera(size, aspect, camera.fov, angle);
+            camera.near = fit.near;
+            offset = fit.offset;
+        } else {
+            const mapping = shown instanceof StudioMap;
+            const direction = angle ?? (mapping ? -0.48 : -0.14);
+            const padding = shownKind === "character" ? 1.62 : 1.47;
+            const distance = Math.max(size.y, size.x / aspect, size.z * (mapping ? 1 : 0.85), 0.2) * padding;
+            const lift = mapping ? (overhead ? 1.25 : 0.82) : 0.08;
+            const horizontal = mapping ? (overhead ? 0.001 : 0.8) : 1;
+            camera.near = 0.1;
+            offset = new Vector3(Math.sin(direction) * distance * horizontal, distance * lift,
+                Math.cos(direction) * distance * horizontal);
+        }
+        camera.updateProjectionMatrix();
+        renderer.setCameraPosition(center.clone().add(offset));
         renderer.setCameraLimits(center);
         renderer.forceFrame();
     }
@@ -557,11 +601,12 @@ function makeViewport(canvas: HTMLCanvasElement) {
             }
             return model;
         },
-        show(model: StudioModel | StudioMap, reframe: boolean) {
+        show(model: StudioModel | StudioMap, reframe: boolean, kind: string) {
             const oldModel = shown;
             oldModel?.cleanup();
             oldModel?.rootnode.traverse(node => (node as any).geometry?.dispose());
             shown = model;
+            shownKind = kind;
             if (model instanceof StudioModel) {
                 model.playbackRate = playbackRate;
                 if (playbackRate === 0) model.updateAnimation(0, 0);
