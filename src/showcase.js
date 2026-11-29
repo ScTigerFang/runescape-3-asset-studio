@@ -15,12 +15,12 @@ function exportSize(frame, format, edge) {
     return [Math.max(2, Math.round(width * scale / 2) * 2), Math.max(2, Math.round(height * scale / 2) * 2)];
 }
 
-function turnFrames(turntable, seconds, signal, draw, loop = false) {
+function turnFrames(turntable, seconds, signal) {
     return new Promise((resolve, reject) => {
         let start;
         let frame;
         let last = -Infinity;
-        const abort = () => finish(signal.reason);
+        const abort = () => finish();
         function finish(error) {
             cancelAnimationFrame(frame);
             signal.removeEventListener("abort", abort);
@@ -31,17 +31,15 @@ function turnFrames(turntable, seconds, signal, draw, loop = false) {
             start ??= now;
             const revolutions = (now - start) / (seconds * 1000);
             try {
-                if (now - last >= 28 || (!loop && revolutions >= 1)) {
-                    turntable.render(Math.min(loop ? revolutions % 1 : revolutions, 1) * 2 * Math.PI);
-                    draw?.();
+                if (now - last >= 28) {
+                    turntable.render((revolutions % 1) * 2 * Math.PI);
                     last = now;
                 }
             } catch (error) {
                 finish(error);
                 return;
             }
-            if (!loop && revolutions >= 1) finish();
-            else frame = requestAnimationFrame(tick);
+            frame = requestAnimationFrame(tick);
         }
         if (signal.aborted) return abort();
         signal.addEventListener("abort", abort, { once: true });
@@ -83,7 +81,7 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
     const play = el("showcase-play");
     const saveImage = el("showcase-png");
     const saveVideo = el("showcase-video");
-    const cancel = el("showcase-cancel");
+    const heading = panel.querySelector("summary");
     const canRecord = typeof MediaRecorder !== "undefined" && !!HTMLCanvasElement.prototype.captureStream &&
         videoTypes.some(type => MediaRecorder.isTypeSupported(type));
     let preview;
@@ -96,10 +94,16 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
     function sync(isBusy = busy, isReady = ready) {
         busy = isBusy;
         ready = isReady;
-        for (const control of [background, format, duration, saveImage, play]) control.disabled = busy || !ready;
-        saveVideo.disabled = busy || !ready || !canRecord;
-        cancel.hidden = !recording;
-        frame.classList.toggle("turning", Boolean(preview || recording));
+        const captureLocked = busy || !ready || Boolean(recording);
+        const isRecording = recording?.state === "recording";
+        const isSaving = Boolean(recording) && !isRecording;
+        for (const control of [background, format, saveImage]) control.disabled = captureLocked;
+        for (const control of [duration, play]) control.disabled = busy || !ready;
+        saveVideo.disabled = isSaving || (!isRecording && (busy || !ready || !canRecord));
+        saveVideo.textContent = isRecording ? "Stop recording" : isSaving ? "Saving video…" : "Record video";
+        saveVideo.classList.toggle("recording", isRecording);
+        heading.setAttribute("aria-disabled", String(Boolean(recording)));
+        frame.classList.toggle("turning", Boolean(preview));
         play.textContent = preview ? "Stop turntable" : "Play turntable";
         play.setAttribute("aria-pressed", String(!!preview));
     }
@@ -113,6 +117,9 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
 
     background.addEventListener("change", () => { frame.dataset.background = background.value; });
     format.addEventListener("change", () => { frame.dataset.format = format.value; });
+    heading.addEventListener("click", event => {
+        if (recording) event.preventDefault();
+    });
     panel.addEventListener("toggle", () => { if (!panel.open) stopPreview(); });
     play.addEventListener("click", () => {
         if (preview) return stopPreview();
@@ -121,11 +128,9 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
             const turntable = viewport.turntable();
             preview = { controller, turntable };
             sync();
-            turnFrames(turntable, Number(duration.value), controller.signal, undefined, true).catch(error => {
-                if (!controller.signal.aborted) {
-                    stopPreview();
-                    showStatus(error.message, true);
-                }
+            turnFrames(turntable, Number(duration.value), controller.signal).catch(error => {
+                stopPreview();
+                showStatus(error.message, true);
             });
         } catch (error) {
             showStatus(error.message, true);
@@ -147,54 +152,66 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
         }, undefined, false);
     });
 
-    cancel.addEventListener("click", () => recording?.abort());
-    saveVideo.addEventListener("click", () => {
-        run("Recording turntable…", async () => {
-            const controller = new AbortController();
-            const signal = controller.signal;
-            const turntable = viewport.turntable();
-            let capture;
-            let stream;
-            let recorder;
-            const checkVisibility = () => {
-                if (document.hidden) controller.abort(new Error("Keep the Studio visible while recording."));
-            };
-            recording = controller;
-            sync();
-            document.addEventListener("visibilitychange", checkVisibility);
+    async function recordVideo() {
+        const name = assetName();
+        let capture;
+        let stream;
+        let recorder;
+        let frameId;
+        let lastFrame = -Infinity;
+        let renderError;
+
+        function draw(now) {
+            if (recorder.state !== "recording") return;
             try {
-                capture = viewport.capture(...exportSize(frame, format.value, 1280), colors[background.value] ?? colors.studio);
-                turntable.render(0);
-                capture.render();
-                stream = capture.canvas.captureStream(30);
-                const started = startRecorder(stream);
-                recorder = started.recorder;
-                let fullTurn = false;
-                const turning = turnFrames(turntable, Number(duration.value), signal, capture.render).then(() => {
-                    fullTurn = true;
-                });
-                await Promise.race([turning, started.finished]);
-                if (!fullTurn) throw new Error("The recorder stopped before the turntable completed.");
-                if (recorder.state !== "inactive") recorder.stop();
-                const video = await started.finished;
-                if (!video.size) throw new Error("The browser did not record any video.");
-                const extension = video.type.startsWith("video/mp4") ? "mp4" : "webm";
-                download(video, assetName() + " - Turntable." + extension);
-                showStatus(extension.toUpperCase() + " turntable downloaded.");
+                if (now - lastFrame >= 28) {
+                    capture.render();
+                    lastFrame = now;
+                }
+                frameId = requestAnimationFrame(draw);
             } catch (error) {
-                if (signal.aborted && signal.reason.name === "AbortError") showStatus("Recording canceled.");
-                else throw error;
-            } finally {
-                controller.abort();
-                if (recorder?.state !== undefined && recorder.state !== "inactive") recorder.stop();
-                stream?.getTracks().forEach(track => track.stop());
-                capture?.dispose();
-                turntable.restore();
-                document.removeEventListener("visibilitychange", checkVisibility);
-                recording = undefined;
+                renderError = error;
+                recorder.stop();
                 sync();
             }
-        }, undefined, false);
+        }
+
+        try {
+            capture = viewport.capture(...exportSize(frame, format.value, 1280), colors[background.value] ?? colors.studio);
+            stream = capture.canvas.captureStream(30);
+            const started = startRecorder(stream);
+            recorder = started.recorder;
+            recording = recorder;
+            sync();
+            showStatus("Recording video…");
+            frameId = requestAnimationFrame(draw);
+
+            const video = await started.finished;
+            if (renderError) throw renderError;
+            if (!video.size) throw new Error("The browser did not record any video.");
+            const extension = video.type.startsWith("video/mp4") ? "mp4" : "webm";
+            download(video, name + " - Recording." + extension);
+            showStatus(extension.toUpperCase() + " video downloaded.");
+        } catch (error) {
+            showStatus(error.message, true);
+        } finally {
+            cancelAnimationFrame(frameId);
+            if (recorder && recorder.state !== "inactive") recorder.stop();
+            stream?.getTracks().forEach(track => track.stop());
+            capture?.dispose();
+            recording = undefined;
+            sync();
+        }
+    }
+
+    saveVideo.addEventListener("click", () => {
+        if (!recording) {
+            void recordVideo();
+        } else if (recording.state === "recording") {
+            recording.stop();
+            sync();
+            showStatus("Saving video…");
+        }
     });
 
     sync();

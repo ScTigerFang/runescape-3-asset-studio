@@ -197,6 +197,9 @@ dialog::backdrop { background: #080c0999; }
 .showcase-settings select { width: 100%; }
 .showcase-actions { margin-top: 8px; }
 .showcase-actions button { padding-inline: 8px; }
+.showcase-panel summary[aria-disabled="true"] { cursor: default; }
+#showcase-video.recording { background: #b32737; border-color: #ed7580; color: #fff; font-weight: 650; }
+#showcase-video.recording:hover { background: #971d2c; }
 #showcase-video-note { margin-top: 6px; }
 @media (max-width: 800px) {
   .studio:has(.showcase-panel[open]) { min-height: 620px; }
