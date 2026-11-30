@@ -25,6 +25,12 @@ The version and build ID are shown beneath the Studio title. Studio checks for n
 
 Use **Save outfit** and **Open outfit** to transfer an editable Studio outfit between browsers or computers. Favorites are kept in the browser profile.
 
+## Community ID reference
+
+Chryonic's community lists cover NPCs, objects, animations, emotes, graphics, and location coordinates. [Browse the ID lists](https://github.com/Chryonic/netty-rsps/tree/master/RuneScape%20Client/data/id%20list)
+
+Enter an NPC or object ID in its matching library tab, or enter an animation ID in **Find animation**. The lists include older RuneScape data. Verify the result against Studio's RS3 cache before using it.
+
 ## Find and export a map location
 
 1. Open **Map → Find a map location**. Search for a town, dungeon, or boss arena, or pick a tile on the atlas. Set the floor and check that the tile is available in Studio's cache.
