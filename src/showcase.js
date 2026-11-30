@@ -1,3 +1,5 @@
+import { startTransparentRecorder } from "./showcase-mov.js";
+
 const sizes = {
     landscape: [16, 9],
     square: [1, 1],
@@ -89,7 +91,7 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
     let busy = false;
     let ready = false;
 
-    if (!canRecord) el("showcase-video-note").hidden = false;
+    const videoNote = el("showcase-video-note");
 
     function sync(isBusy = busy, isReady = ready) {
         busy = isBusy;
@@ -99,8 +101,11 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
         const isSaving = Boolean(recording) && !isRecording;
         for (const control of [background, format, saveImage]) control.disabled = captureLocked;
         for (const control of [duration, play]) control.disabled = busy || !ready;
-        saveVideo.disabled = isSaving || (!isRecording && (busy || !ready || !canRecord));
-        saveVideo.textContent = isRecording ? "Stop recording" : isSaving ? "Saving video…" : "Record video";
+        const transparent = background.value === "transparent";
+        saveVideo.disabled = isSaving || (!isRecording && (busy || !ready || (!transparent && !canRecord)));
+        saveVideo.textContent = isRecording ? "Stop recording" : isSaving ? "Saving video…" :
+            transparent ? "Record transparent MOV" : "Record video";
+        videoNote.hidden = transparent || canRecord;
         saveVideo.classList.toggle("recording", isRecording);
         heading.setAttribute("aria-disabled", String(Boolean(recording)));
         frame.classList.toggle("turning", Boolean(preview));
@@ -115,7 +120,10 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
         sync();
     }
 
-    background.addEventListener("change", () => { frame.dataset.background = background.value; });
+    background.addEventListener("change", () => {
+        frame.dataset.background = background.value;
+        sync();
+    });
     format.addEventListener("change", () => { frame.dataset.format = format.value; });
     heading.addEventListener("click", event => {
         if (recording) event.preventDefault();
@@ -154,9 +162,11 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
 
     async function recordVideo() {
         const name = assetName();
+        const transparent = background.value === "transparent";
         let capture;
         let stream;
         let recorder;
+        let sample;
         let frameId;
         let lastFrame = -Infinity;
         let renderError;
@@ -166,6 +176,7 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
             try {
                 if (now - lastFrame >= 28) {
                     capture.render();
+                    sample?.(now);
                     lastFrame = now;
                 }
                 frameId = requestAnimationFrame(draw);
@@ -177,9 +188,15 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
         }
 
         try {
-            capture = viewport.capture(...exportSize(frame, format.value, 1280), colors[background.value] ?? colors.studio);
-            stream = capture.canvas.captureStream(30);
-            const started = startRecorder(stream);
+            capture = viewport.capture(...exportSize(frame, format.value, 1280), colors[background.value]);
+            let started;
+            if (transparent) {
+                started = startTransparentRecorder(capture.canvas);
+                sample = started.sample;
+            } else {
+                stream = capture.canvas.captureStream(30);
+                started = startRecorder(stream);
+            }
             recorder = started.recorder;
             recording = recorder;
             sync();
@@ -190,12 +207,12 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
             if (renderError) throw renderError;
             if (!video.size) throw new Error("The browser did not record any video.");
             let file = video;
-            const extension = video.type.startsWith("video/mp4") ? "mp4" : "webm";
+            const extension = transparent ? "mov" : video.type.startsWith("video/mp4") ? "mp4" : "webm";
             if (extension === "mp4") {
                 const { finalizeMp4 } = await import("./showcase-mp4.js");
                 file = await finalizeMp4(video);
             }
-            download(file, name + " - Recording." + extension);
+            download(file, name + (transparent ? " - Transparent Recording." : " - Recording.") + extension);
             showStatus(extension.toUpperCase() + " video downloaded.");
         } catch (error) {
             showStatus(error.message, true);
