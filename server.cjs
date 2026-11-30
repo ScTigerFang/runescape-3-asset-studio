@@ -144,7 +144,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     res.setHeader("Content-Security-Policy", [
         "default-src 'self'", "script-src 'self' blob: 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
-        "connect-src 'self' https://archive.openrs2.org https://cdn.jsdelivr.net https://raw.githubusercontent.com", "img-src 'self' data: blob:",
+        "connect-src 'self' https://archive.openrs2.org https://cdn.jsdelivr.net https://raw.githubusercontent.com", "img-src 'self' data: blob: https://raw.githubusercontent.com",
         "worker-src 'self' blob:", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"
     ].join("; "));
     if (req.headers.host !== host + ":" + port || req.headers["sec-fetch-site"] === "cross-site") {
@@ -154,7 +154,7 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/12");
+            return respond(res, 200, "rune-asset-studio-desktop/13");
         }
         if (url.pathname === "/api/studio-update" && req.method === "GET") {
             return await reportStudioUpdate(res);

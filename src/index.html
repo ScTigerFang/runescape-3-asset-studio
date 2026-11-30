@@ -53,6 +53,7 @@
           <label class="check"><input type="checkbox" id="all-variants"> Show all name variants</label>
         </div>
         <form id="map-form" hidden>
+          <button id="find-map-location" type="button">Find a map location</button>
           <label class="field">Location preset
             <select id="map-preset">
               <option value="lumbridge">Lumbridge</option>
@@ -223,5 +224,36 @@
     <ul id="sequence-results" class="results" aria-label="Matching animations"></ul>
   </dialog>
   <input type="file" id="outfit-file" accept=".json" hidden>
+  <dialog id="map-locator" aria-labelledby="atlas-title">
+    <form method="dialog" class="atlas-heading">
+      <h2 id="atlas-title">Find a map location</h2><button type="submit">Close</button>
+    </form>
+    <label class="field">Search locations
+      <input id="atlas-search" type="search" placeholder="Town, dungeon, or landmark" autofocus>
+    </label>
+    <ul id="atlas-results" class="atlas-results" aria-label="Matching locations"></ul>
+    <div class="atlas-tools">
+      <span>Click a tile · Drag to pan · Scroll to zoom</span>
+      <button id="atlas-zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="atlas-zoom-in" type="button" aria-label="Zoom in">+</button>
+      <label>Floor <select id="atlas-plane"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    </div>
+    <canvas id="atlas-canvas" tabindex="0" aria-label="RS3 atlas. Use arrow keys to move the selected tile."></canvas>
+    <div class="atlas-position"><strong id="atlas-coordinates"></strong><small id="atlas-availability" role="status"></small></div>
+    <details class="atlas-paste">
+      <summary>Paste coordinates from the map or game</summary>
+      <p>Use <code>getcamerapos</code> in the RS3 console and copy the <strong>Look</strong> coordinates with the normal camera. In an instance, use the cached source coordinates if you have them.</p>
+      <label class="field">Coordinates or RS3 atlas link
+        <textarea id="atlas-paste" rows="2" placeholder="3222,3218 or Look: 0,50,50,22,18"></textarea>
+      </label>
+      <button id="atlas-paste-use" type="button">Use pasted coordinates</button>
+      <small id="atlas-paste-feedback" role="status"></small>
+    </details>
+    <div class="atlas-actions">
+      <a id="atlas-source" href="https://mejrs.github.io/rs3.html" target="_blank" rel="noopener">Mejrs’s RS3 atlas</a>
+      <button id="atlas-copy" type="button">Copy coordinates</button>
+      <button id="atlas-use" class="primary" type="button" disabled>Use selected tile</button>
+    </div>
+  </dialog>
 </body>
 </html>

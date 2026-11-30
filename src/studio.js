@@ -1,4 +1,5 @@
 import { createShowcase } from "./showcase.js";
+import { createMapLocator } from "./map-locator.js";
 
 (() => {
     "use strict";
@@ -58,6 +59,8 @@ import { createShowcase } from "./showcase.js";
     let pendingSequence;
     let gridRequest = 0;
     let lastMap;
+    let mapLocationName = "";
+    let mapLocationChosen = false;
 
     function showStatus(message, error = false) {
         el("status").textContent = message;
@@ -605,7 +608,7 @@ import { createShowcase } from "./showcase.js";
         const place = places[el("map-preset").value];
         return {
             x, z, size: Number(el("map-size").value), level: Number(el("map-level").value),
-            scenery: el("map-scenery").checked, name: place?.[0] ?? "Map " + x + ", " + z
+            scenery: el("map-scenery").checked, name: place?.[0] ?? (mapLocationName || "Map " + x + ", " + z)
         };
     }
 
@@ -642,6 +645,8 @@ import { createShowcase } from "./showcase.js";
                     el("map-x").value = cell.x * 64 + 32;
                     el("map-z").value = cell.z * 64 + 32;
                     el("map-preset").value = "custom";
+                    mapLocationName = "";
+                    mapLocationChosen = true;
                     el("map-grid-details").open = false;
                     el("load-map").focus();
                 }, label);
@@ -1052,9 +1057,33 @@ import { createShowcase } from "./showcase.js";
             const saved = toggleFavorite(ref.kind, ref);
             showStatus(displayed.name + (saved ? " added to favorites." : " removed from favorites."));
         });
+        const locator = createMapLocator({
+            async available({ x, y }) {
+                const east = Math.floor(x / 64);
+                const north = Math.floor(y / 64);
+                const cells = await engine.mapTiles(east, north);
+                return cells.some(cell => cell.x === east && cell.z === north && cell.present);
+            },
+            useLocation({ x, y, level, name }) {
+                el("map-x").value = x;
+                el("map-z").value = y;
+                el("map-level").value = level;
+                el("map-preset").value = "custom";
+                mapLocationName = name;
+                mapLocationChosen = true;
+                mapGrid();
+                el("load-map").focus();
+            }
+        });
+        el("find-map-location").addEventListener("click", () => {
+            if (!el("map-x").reportValidity() || !el("map-z").reportValidity()) return;
+            const { x, z, level, name } = mapOptions();
+            locator.open({ x, y: z, level: mapLocationChosen ? level : 0, name });
+        });
         el("map-form").addEventListener("submit", event => { event.preventDefault(); loadMap(mapOptions()); });
         el("map-grid-details").addEventListener("toggle", mapGrid);
         el("map-preset").addEventListener("change", event => {
+            mapLocationName = "";
             const place = places[event.target.value];
             if (!place) return;
             el("map-x").value = place[1];
@@ -1063,8 +1092,11 @@ import { createShowcase } from "./showcase.js";
         });
         for (const id of ["map-x", "map-z"]) el(id).addEventListener("change", () => {
             el("map-preset").value = "custom";
+            mapLocationName = "";
+            mapLocationChosen = true;
             mapGrid();
         });
+        el("map-level").addEventListener("change", () => { mapLocationChosen = true; });
         el("back-to-map").addEventListener("click", () => loadMap(lastMap.options));
         wireAnimationPicker();
         el("sequence-search").addEventListener("input", renderSequences);
