@@ -39,6 +39,15 @@ h2 { font-size: 17px; font-weight: 650; }
 .source { font-size: 12px; letter-spacing: .035em; margin-top: 3px; }
 .source strong { color: var(--text); font-weight: 650; }
 .source span { margin: 0 3px; }
+.source .update-check { min-height: 0; padding: 2px 0; margin-left: 10px; border: 0; background: transparent; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+.source .update-check:hover:not(:disabled) { background: transparent; color: #f6d28c; }
+.studio-update { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px clamp(11px, 2vw, 23px); background: var(--panel); border-bottom: 1px solid var(--line); }
+.studio-update p { flex: 1 0 200px; }
+.studio-update.has-update { background: #2b2416; border-color: #795e32; }
+.studio-update.has-update p { color: #f6d28c; font-weight: 650; }
+#studio-update-download { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 11px; border-radius: 7px; text-decoration: none; }
+#studio-update-download, #studio-update-refresh { color: var(--gold-dark); background: var(--gold); border-color: var(--gold); font-weight: 650; }
+#studio-update-download:hover, #studio-update-refresh:hover { background: #f6d28c; }
 .actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .workspace { display: grid; grid-template-columns: minmax(278px, 315px) minmax(320px, 1fr) minmax(248px, 284px); grid-template-rows: minmax(0, 1fr); flex: 1 1 0; min-height: 0; padding: 15px; gap: 13px; }
 .panel, .studio { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }

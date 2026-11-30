@@ -115,6 +115,28 @@ async function convert(req, res, suggestedName) {
     }
 }
 
+async function reportStudioUpdate(res) {
+    try {
+        const response = await fetch("https://api.github.com/repos/ScTigerFang/runescape-3-asset-studio/releases/latest", {
+            signal: AbortSignal.timeout(6000),
+            headers: { Accept: "application/vnd.github+json", "User-Agent": "RuneScape-3-Asset-Studio" }
+        });
+        if (!response.ok) throw new Error("Release request failed");
+        const release = await response.json();
+        const tag = release.tag_name;
+        if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) {
+            throw new Error("No stable Windows release found");
+        }
+        if (!release.assets?.some(asset => asset.state === "uploaded" &&
+            asset.name === "RuneScape-3-Asset-Studio-" + tag + "-Windows-x64.zip")) {
+            throw new Error("No Windows download found");
+        }
+        return respond(res, 200, JSON.stringify({ version: tag.slice(1) }), "application/json; charset=utf-8");
+    } catch {
+        return respond(res, 503, "Could not check for Studio updates.");
+    }
+}
+
 const server = http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -132,7 +154,10 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/11");
+            return respond(res, 200, "rune-asset-studio-desktop/12");
+        }
+        if (url.pathname === "/api/studio-update" && req.method === "GET") {
+            return await reportStudioUpdate(res);
         }
         if (url.pathname === "/api/appearance" && req.method === "GET") {
             const name = url.searchParams.get("name")?.trim();

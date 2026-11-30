@@ -6,11 +6,12 @@
   <title>RuneScape 3 Asset Studio by TigerFang</title>
   <link rel="icon" href="studio.ico">
   <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio-updates.js"></script>
   <script type="module" src="runtime/boot.js"></script>
 </head>
 <body>
   <header class="appbar">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>RuneScape 3 Asset Studio by TigerFang</h1><div class="source"><strong id="studio-build"><!-- studio-build --></strong> <span aria-hidden="true">·</span> OpenRS2 cache build 951</div></div></div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>RuneScape 3 Asset Studio by TigerFang</h1><div class="source"><strong id="studio-build"><!-- studio-build --></strong> <span aria-hidden="true">·</span> OpenRS2 cache build 951 <button id="studio-update-check" class="update-check" type="button" hidden>Check for updates</button></div></div></div>
     <nav class="actions" aria-label="Files">
       <button id="open-outfit">Open outfit</button>
       <button id="save-outfit" disabled>Save outfit</button>
@@ -18,6 +19,12 @@
       <button id="export-blend" class="primary" disabled>Export Blender</button>
     </nav>
   </header>
+  <aside id="studio-update" class="studio-update" hidden>
+    <p id="studio-update-message" role="status"></p>
+    <a id="studio-update-download" class="action-link" target="_blank" rel="noopener" hidden>Get Windows update</a>
+    <button id="studio-update-refresh" type="button" hidden>Refresh Studio</button>
+    <button id="studio-update-dismiss" type="button">Dismiss</button>
+  </aside>
   <main class="workspace">
     <aside class="panel catalog" aria-labelledby="catalog-title">
       <div class="panel-top"><h2 id="catalog-title">Asset library</h2>

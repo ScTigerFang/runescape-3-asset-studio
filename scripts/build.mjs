@@ -7,7 +7,7 @@ import { build } from "esbuild-wasm";
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const file = name => path.join(projectRoot, name);
 await mkdir(file("dist/runtime"), { recursive: true });
-const appFiles = ["index.html", "studio.css", "studio.js", "showcase.js", "showcase-mov.js", "studio.ico"];
+const appFiles = ["index.html", "studio.css", "studio.js", "studio-updates.js", "showcase.js", "showcase-mov.js", "studio.ico"];
 for (const name of appFiles) {
   await copyFile(file("src/" + name), file("dist/" + name));
 }
@@ -59,4 +59,6 @@ for (const name of buildFiles) {
 }
 const buildId = buildHash.digest("hex").slice(0, 8);
 const index = await readFile(file("dist/index.html"), "utf8");
-await writeFile(file("dist/index.html"), index.replace("<!-- studio-build -->", `Windows v${version} (${buildId})`));
+await writeFile(file("dist/index.html"), index
+  .replace('id="studio-build"', `id="studio-build" data-edition="windows" data-version="${version}" data-build-id="${buildId}"`)
+  .replace("<!-- studio-build -->", `Windows v${version} (${buildId})`));
