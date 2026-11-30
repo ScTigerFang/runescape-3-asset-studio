@@ -189,8 +189,13 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
             const video = await started.finished;
             if (renderError) throw renderError;
             if (!video.size) throw new Error("The browser did not record any video.");
+            let file = video;
             const extension = video.type.startsWith("video/mp4") ? "mp4" : "webm";
-            download(video, name + " - Recording." + extension);
+            if (extension === "mp4") {
+                const { finalizeMp4 } = await import("./showcase-mp4.js");
+                file = await finalizeMp4(video);
+            }
+            download(file, name + " - Recording." + extension);
             showStatus(extension.toUpperCase() + " video downloaded.");
         } catch (error) {
             showStatus(error.message, true);

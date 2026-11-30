@@ -18,8 +18,8 @@ await copyFile(file("node_modules/esbuild-wasm/esbuild.wasm"), file("dist/runtim
 
 const result = await build({
   absWorkingDir: projectRoot,
-  entryPoints: ["scripts/vendor.mjs"],
-  outfile: "dist/runtime/vendor.js",
+  entryPoints: { "runtime/vendor": "scripts/vendor.mjs", "showcase-mp4": "src/showcase-mp4.js" },
+  outdir: "dist",
   bundle: true, format: "esm", platform: "browser", target: "es2022", metafile: true,
   minify: true, legalComments: "eof",
   define: { "process.env.NODE_ENV": '"production"' },
@@ -50,7 +50,7 @@ await writeFile(file("dist/runtime/build.json"), JSON.stringify({ revision: sha.
 const { version } = JSON.parse(await readFile(file("package.json"), "utf8"));
 const buildHash = createHash("sha256").update(version);
 const buildFiles = [
-  ...appFiles.map(name => "dist/" + name),
+  ...[...appFiles, "showcase-mp4.js"].map(name => "dist/" + name),
   ...[...keyedFiles, "esbuild.js", "esbuild.wasm"].map(name => "dist/runtime/" + name),
   "server.cjs", "source/Launcher.cs", "source/save_blend.py"
 ];
