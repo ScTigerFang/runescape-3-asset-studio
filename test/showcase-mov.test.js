@@ -46,3 +46,56 @@ test("transparent MOV indexes the original PNG samples and actual frame duration
     assert.equal(bytes.readUInt32BE(track.get("tkhd")[0] + 20), 109);
     assert.equal(bytes.readUInt32BE(media.get("mdhd")[0] + 16), 109);
 });
+
+
+const regressionPath = process.env.STUDIO_TRANSPARENT_RECORDING;
+const coreDirectory = process.env.STUDIO_FFMPEG_CORE;
+
+test("re-encodes the Masterwork sword regression clip with alpha and the original frame count", {
+    skip: !regressionPath || !coreDirectory
+}, async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { pathToFileURL } = await import("node:url");
+    const { transcodeTransparentMovie } = await import("../src/showcase-prores.js");
+    const loader = pathToFileURL(join(coreDirectory, "ffmpeg-core.js"));
+    const { default: createCore } = await import(loader);
+    const wasmBinary = await readFile(join(coreDirectory, "ffmpeg-core.wasm"));
+    // The official core targets workers. Provide its location when running the fixture in Node.
+    globalThis.self = { location: { href: loader.href } };
+    const core = await createCore({ wasmBinary });
+    const input = await readFile(regressionPath);
+    const output = transcodeTransparentMovie(core, input);
+
+    function videoTrack(bytes) {
+        const top = children(bytes, 0, bytes.length);
+        assert.ok(!top.has("moof"));
+        const movie = children(bytes, ...top.get("moov"));
+        const track = children(bytes, ...movie.get("trak"));
+        const media = children(bytes, ...track.get("mdia"));
+        const table = children(bytes, ...children(bytes, ...media.get("minf")).get("stbl"));
+        const [description] = table.get("stsd");
+        const [sampleSizes] = table.get("stsz");
+        const [header] = media.get("mdhd");
+        return {
+            codec: bytes.toString("ascii", description + 12, description + 16),
+            width: bytes.readUInt16BE(description + 40),
+            height: bytes.readUInt16BE(description + 42),
+            frames: bytes.readUInt32BE(sampleSizes + 8),
+            duration: bytes.readUInt32BE(header + 16) / bytes.readUInt32BE(header + 12)
+        };
+    }
+
+    const source = videoTrack(input);
+    const converted = videoTrack(Buffer.from(output));
+    assert.equal(source.codec, "png ");
+    assert.equal(converted.codec, "ap4h");
+    assert.deepEqual([converted.width, converted.height, converted.frames], [source.width, source.height, source.frames]);
+    assert.ok(Math.abs(converted.duration - source.duration) < 0.02);
+    core.reset();
+    assert.equal(core.exec("-loglevel", "error", "-i", "transparent.mov", "-vf", "alphaextract,format=gray",
+        "-frames:v", "1", "-f", "rawvideo", "alpha.raw"), 0);
+    const alpha = core.FS.readFile("alpha.raw");
+    assert.ok(alpha.some(value => value < 5), "expected transparent background pixels");
+    assert.ok(alpha.some(value => value > 200), "expected visible sword pixels");
+});

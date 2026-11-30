@@ -92,6 +92,7 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
     let ready = false;
 
     const videoNote = el("showcase-video-note");
+    const transparentNote = el("showcase-transparent-note");
 
     function sync(isBusy = busy, isReady = ready) {
         busy = isBusy;
@@ -106,6 +107,7 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
         saveVideo.textContent = isRecording ? "Stop recording" : isSaving ? "Saving video…" :
             transparent ? "Record transparent MOV" : "Record video";
         videoNote.hidden = transparent || canRecord;
+        transparentNote.hidden = !transparent;
         saveVideo.classList.toggle("recording", isRecording);
         heading.setAttribute("aria-disabled", String(Boolean(recording)));
         frame.classList.toggle("turning", Boolean(preview));
@@ -208,12 +210,23 @@ export function createShowcase({ viewport, run, showStatus, download, assetName 
             if (!video.size) throw new Error("The browser did not record any video.");
             let file = video;
             const extension = transparent ? "mov" : video.type.startsWith("video/mp4") ? "mp4" : "webm";
-            if (extension === "mp4") {
+            if (transparent) {
+                showStatus("Encoding transparent ProRes 4444 MOV…");
+                try {
+                    const { finalizeTransparentMovie } = await import("./showcase-prores.js");
+                    file = await finalizeTransparentMovie(video);
+                } catch (error) {
+                    console.warn("ProRes encoding failed", error);
+                    download(video, name + " - Transparent Recording (PNG codec).mov");
+                    showStatus("ProRes encoding failed. Saved the original PNG-codec MOV with transparency.", true);
+                    return;
+                }
+            } else if (extension === "mp4") {
                 const { finalizeMp4 } = await import("./showcase-mp4.js");
                 file = await finalizeMp4(video);
             }
             download(file, name + (transparent ? " - Transparent Recording." : " - Recording.") + extension);
-            showStatus(extension.toUpperCase() + " video downloaded.");
+            showStatus(transparent ? "Transparent ProRes 4444 MOV downloaded." : extension.toUpperCase() + " video downloaded.");
         } catch (error) {
             showStatus(error.message, true);
         } finally {
