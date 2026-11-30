@@ -1,40 +1,52 @@
 # RuneScape 3 Asset Studio by TigerFang
 
-A portable Windows tool for building RuneScape 3 outfits, previewing characters and animations, and exporting models to Blender.
+Build RuneScape 3 outfits, preview animations, explore cached maps, and export models and scenery for Blender. [Open the browser edition](https://studio.the-tigerfang.com/) · [Download for Windows](https://github.com/ScTigerFang/runescape-3-asset-studio/releases/latest)
+
+RuneScape 3 Asset Studio is an unofficial fan project by TigerFang, independently maintained without Jagex affiliation or endorsement. RuneScape and its game assets belong to Jagex.
 
 ## Download for Windows
 
-1. Open the [latest GitHub release](https://github.com/ScTigerFang/runescape-3-asset-studio/releases/latest) and download the **Windows x64 ZIP** under Assets.
+1. Download the **Windows x64 ZIP** under Assets on the [latest GitHub release](https://github.com/ScTigerFang/runescape-3-asset-studio/releases/latest).
 2. Right-click the ZIP and choose **Extract All**.
 3. Open **RuneScape 3 Asset Studio by TigerFang.exe** in the extracted folder. Keep the files in that folder together.
 
-When upgrading from an earlier version, restart Windows before opening the new release so it can start its updated local service.
+The launcher supports 64-bit Windows 10 or 11 and opens a dedicated Edge or Chrome window when it finds either browser. An internet connection is required to fetch the cache reader and uncached assets. Blender is optional for GLB export and required for direct `.blend` export.
 
-Use 64-bit Windows 10 or 11 with a WebGL-capable browser. The launcher opens a dedicated Edge or Chrome window when it finds either browser. Node.js is included. An internet connection is required to fetch the reader and uncached assets. Blender is optional for GLB export and required for direct `.blend` export.
+The version and build ID are shown beneath the Studio title. Studio checks for new releases on launch, and **Check for updates** runs a check on demand. To upgrade, extract the new ZIP into its own folder. If the earlier version's local service is still running and the updated app cannot start, restart Windows and open the new executable.
 
 ## Use the Studio
 
-- Choose **Load RS3 player or code** to load a public appearance by display name or paste a saved appearance code. A public appearance is the player's saved photo-booth snapshot. **Open outfit** and **Save outfit** let you share an editable Studio outfit file.
-- Search items by name or ID. Use **Equip** or **Swap** to build an outfit. **Remove all customizations** restores the default body kits and colors. **Undo** restores the previous outfit.
+- Choose **Load RS3 player or code** to look up a public photo-booth appearance by display name in the Windows app or paste a saved appearance code in either edition.
+- Search equipment by name or ID. Use **Equip** or **Swap** to build an outfit. **Remove all customizations** restores the default body kits and colors. **Undo** restores the previous outfit.
 - Search NPCs and objects. The library groups names and prioritizes variants with more linked animations. Star an exact ID to find it again under **Favorites**.
-- Pause a playing clip to hold a pose or choose a speed from 0.25× to 2×. Turntable videos use the preview speed.
-- Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place.
-- Open **Map** to load a location or coordinates. Export the whole scene or select an individual object.
-- Open **Showcase** to frame a thumbnail, choose green screen or transparent PNG, and record a turntable in MP4 or WebM.
-- **Export GLB** saves the current preview and any selected animation for Blender or another glTF editor. **Export Blender** uses your local Blender installation to write a `.blend` file with packed textures. The Windows Save dialog appears after the project is ready. For a custom Blender install, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching the app.
+- Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place. Pause to hold a pose or choose a speed from 0.25× to 2×.
+- Open **Showcase** to frame a thumbnail, use green screen, or save a transparent PNG. Choose **Record video**, optionally turn the model, then choose **Stop recording** to save. Opaque video uses MP4 or WebM depending on browser support. The Transparent background uses **Record transparent MOV** to preserve alpha.
+- **Export GLB** saves the current preview and any selected animation. In Blender, open **File → Import → glTF 2.0**. In the Windows app, **Export Blender** prepares a `.blend` file with packed textures and opens the Windows Save dialog. For a custom Blender installation, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching Studio.
 
-Outfits and favorites are kept in the browser profile used by the Windows app. Use **Save outfit** to transfer an outfit between profiles or computers.
+Use **Save outfit** and **Open outfit** to transfer an editable Studio outfit between browsers or computers. Favorites are kept in the browser profile.
+
+## Find and export a map location
+
+1. Open **Map → Find a map location**. Search for a town, dungeon, or boss arena, or pick a tile on the atlas. Set the floor and check that the tile is available in Studio's cache.
+2. Select **Use selected tile**, choose the area size and whether to include scenery, then select **Load map area**.
+3. Export the whole area with **Export GLB**, or use the scenery list to select an individual object.
+
+To bring in a location from the game, point the normal camera at the tile, open the desktop developer console with **Alt + grave** (the key left of **1** on most keyboards), and run `getcamerapos`. In Studio, expand **Paste coordinates from the map or game** and paste the `Look:` line. You can also paste `X,Y`, `floor,X,Y`, or a compatible link from the RS3 atlas. [RuneScape Wiki developer console reference](https://runescape.wiki/w/Developer_console#Developer_Coordinates)
+
+Surface areas and static dungeons can be loaded when the map square is present in the archive. If you have an instance's cached source coordinates, paste them as `Source: floor,X,Y` to load the base map square. Exact layouts assembled for a live instance would require a game-client integration. [Jagex World API reference](https://developer.runescape.com/rs/game/world.html#getregionsourceforcoordgrid)
 
 ## Build from source
 
-On x64 Windows, install Node.js 24 and use PowerShell. Run the package script from a checkout.
+On x64 Windows, install Node.js 24 and run the package script in PowerShell from a checkout.
 
 ```powershell
 .\scripts\package-windows.ps1
 ```
 
-The script installs locked build dependencies, bundles the browser libraries, compiles the launcher with Windows' .NET Framework C# compiler, and writes the ZIP and its SHA-256 checksum under `artifacts`. For frontend development, run `npm ci --ignore-scripts`, `npm run build`, and `npm start`, then visit `http://127.0.0.1:47361/`. Set `RUNE_STUDIO_PORT` to use another local port.
+The script installs locked build dependencies, bundles the browser libraries, compiles the launcher with the Windows .NET Framework C# compiler, and writes the ZIP and SHA-256 checksum under `artifacts`. For frontend development, run `npm ci --ignore-scripts`, `npm run build`, and `npm start`, then open [the local Studio](http://127.0.0.1:47361/). Set `RUNE_STUDIO_PORT` to use another local port. Run `npm test` to run the standard test suite.
 
-## Credits
+## Source and credits
 
-The Studio downloads [Skillbert’s RSMV](https://github.com/skillbert/rsmv) at the pinned commit in `src/runtime/upstream-tree.json` and verifies the source files before building the reader in the browser. Models, animations and catalog data are read from [OpenRS2 archive 2773](https://archive.openrs2.org/caches/runescape/2773). The download includes Node.js and npm runtime libraries with their notices. RuneScape content belongs to Jagex. This is an independent tool by TigerFang.
+- Studio's atlas, location search, and coordinate parser are in [`src/map-locator.js`](src/map-locator.js). The [map locator tests](test/map-locator.test.js) cover game console output, cached instance source coordinates, and compatible atlas links.
+- The atlas displays Mejrs's RS3 map-square tiles and searches its map labels and label locations. Studio fetches the tiles and labels at runtime. [Mejrs's RS3 atlas](https://mejrs.github.io/rs3.html) · [Tile repository](https://github.com/mejrs/layers_rs3) · [Label repository](https://github.com/mejrs/data_rs3)
+- The reader loads and verifies Skillbert's RSMV source at the commit recorded in the upstream manifest. Studio fetches map geometry, scenery, models, and animations from OpenRS2 archive 2773 (cache build 951). The Windows package includes Node.js and the bundled dependency notices. [RSMV](https://github.com/skillbert/rsmv) · [Pinned manifest](src/runtime/upstream-tree.json) · [OpenRS2 archive 2773](https://archive.openrs2.org/caches/runescape/2773)
