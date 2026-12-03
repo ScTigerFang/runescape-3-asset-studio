@@ -18,12 +18,13 @@ The version and build ID are shown beneath the Studio title. Studio checks for n
 
 - Choose **Load RS3 player or code** to look up a public photo-booth appearance by display name in the Windows app or paste a saved appearance code in either edition.
 - Search equipment by name or ID. Use **Equip** or **Swap** to build an outfit. **Remove all customizations** restores the default body kits and colors. **Undo** restores the previous outfit.
+- For the remastered metal armour, search for Rune platebody (45543), Rune full helm (45539), or Bronze platebody (1117). Name search puts wearable variants first when names match. Equipped gear covers the underlying body layers as defined in the cache. Removing armour restores the body kit it replaced.
 - Search NPCs and objects. The library groups names and prioritizes variants with more linked animations. Star an exact ID to find it again under **Favorites**.
 - Open **Find animation** to search by name or ID, use the **Attack** filter, or star a clip. Drag the picker by its title bar and select a result to preview it in place. Pause to hold a pose or choose a speed from 0.25× to 2×.
 - Open **Showcase** to frame a thumbnail, use green screen, or save a transparent PNG. Choose **Record video**, optionally turn the model, then choose **Stop recording** to save. Opaque video uses MP4 or WebM depending on browser support. The Transparent background uses **Record transparent MOV** to save ProRes 4444 with alpha for editors such as DaVinci Resolve. For Windows Media Player playback, record an opaque MP4 with the Studio or Green screen background.
 - **Export GLB** saves the current preview and any selected animation. In Blender, open **File → Import → glTF 2.0**. In the Windows app, **Export Blender** prepares a `.blend` file with packed textures and opens the Windows Save dialog. For a custom Blender installation, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching Studio.
 
-Use **Save outfit** and **Open outfit** to transfer an editable Studio outfit between browsers or computers. Favorites are kept in the browser profile.
+Use **Save outfit** and **Open outfit** to transfer an editable Studio outfit between browsers or computers. Outfits from cache 2773 can still open with the current cache. Favorites are kept in the browser profile.
 
 ## Community ID reference
 
@@ -55,5 +56,5 @@ The script installs locked build dependencies, bundles the browser libraries, co
 
 - Studio's atlas, location search, and coordinate parser are in [`src/map-locator.js`](src/map-locator.js). The [map locator tests](test/map-locator.test.js) cover game console output, cached instance source coordinates, and compatible atlas links.
 - The atlas displays Mejrs's RS3 map-square tiles and searches its map labels and label locations. Studio fetches the tiles and labels at runtime. [Mejrs's RS3 atlas](https://mejrs.github.io/rs3.html) · [Tile repository](https://github.com/mejrs/layers_rs3) · [Label repository](https://github.com/mejrs/data_rs3)
-- The reader loads and verifies Skillbert's RSMV source at the commit recorded in the upstream manifest. Studio fetches map geometry, scenery, models, and animations from OpenRS2 archive 2773 (cache build 951). The Windows package includes Node.js and the bundled dependency notices. [RSMV](https://github.com/skillbert/rsmv) · [Pinned manifest](src/runtime/upstream-tree.json) · [OpenRS2 archive 2773](https://archive.openrs2.org/caches/runescape/2773)
+- The reader loads and verifies Skillbert's RSMV source at the commit recorded in the upstream manifest. Studio fetches map geometry, scenery, models, and animations from OpenRS2 archive 2779 (build 952.1, December 2, 2026). The Windows package includes Node.js and the bundled dependency notices. [RSMV](https://github.com/skillbert/rsmv) · [Pinned manifest](src/runtime/upstream-tree.json) · [OpenRS2 archive 2779](https://archive.openrs2.org/caches/runescape/2779)
 - Transparent video encoding fetches a pinned FFmpeg WebAssembly core at runtime and processes frames locally in the browser. [FFmpeg.wasm source and license](https://github.com/ffmpegwasm/ffmpeg.wasm)

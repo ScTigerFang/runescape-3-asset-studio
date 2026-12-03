@@ -151,14 +151,15 @@ import { createMapLocator } from "./map-locator.js";
             name: outfit.name,
             appearance: outfit.code,
             animation: outfitAnimation,
-            ...(sequence ? { sequence } : {})
+            ...(sequence ? { sequence } : {}),
+            ...(Object.keys(outfit.baseKits ?? {}).length ? { baseKits: outfit.baseKits } : {})
         };
     }
 
     function validOutfit(data) {
-        if (!data || data.version !== 1 || data.cache !== engine.archiveId ||
+        if (!data || data.version !== 1 || (data.cache !== engine.archiveId && data.cache !== 2773) ||
             typeof data.name !== "string" || typeof data.appearance !== "string") {
-            throw new Error("Choose a RuneScape 3 Asset Studio by TigerFang outfit file for cache 2773.");
+            throw new Error("Choose an outfit file saved by RuneScape 3 Asset Studio by TigerFang.");
         }
         return data;
     }
@@ -425,7 +426,8 @@ import { createMapLocator } from "./map-locator.js";
                 ? matches.filter(row => row.id === Number(query))
                 : matches.filter(row => query.split(/\s+/).every(word => row.lower.includes(word)));
             if (["items", "kits"].includes(library)) {
-                matches.sort((a, b) => rank(a, query) - rank(b, query) || a.name.localeCompare(b.name));
+                matches.sort((a, b) => rank(a, query) - rank(b, query) || a.name.localeCompare(b.name) ||
+                    Number(canWear(b, b.slot)) - Number(canWear(a, a.slot)));
             }
         } else if (library === "items" && slot === -1) {
             const suggestions = featured.flatMap(name => {
@@ -526,6 +528,12 @@ import { createMapLocator } from "./map-locator.js";
             const equipment = document.createElement("strong");
             equipment.textContent = name || "Empty";
             filter.append(label, equipment);
+            const coveringItem = outfit.coveredSlots?.get(index);
+            if (coveringItem) {
+                const note = document.createElement("span");
+                note.textContent = "Covered by " + coveringItem;
+                filter.append(note);
+            }
             li.append(filter);
             if (entry.slot) {
                 li.append(
@@ -578,12 +586,14 @@ import { createMapLocator } from "./map-locator.js";
     }
 
     function updateOutfit(index, item, name) {
-        const replacing = item && outfit.info.avatar.slots[index].slot;
+        const previous = outfit.info.avatar.slots[index].slot;
+        const replacing = item && previous;
         const verb = replacing ? "Swapping in " : item ? "Equipping " : "Removing ";
         return run(verb + name + "…", async () => {
             const updated = await engine.editPlayer(outfit, { slot: index, item });
             const next = updated.info.avatar.slots[index].slot;
-            if (item && (next?.id !== item.id || next.type !== item.type) || !item && next) {
+            const kitRestored = !item && previous?.type === "item" && next?.type === "kit";
+            if (item && (next?.id !== item.id || next.type !== item.type) || !item && next && !kitRestored) {
                 throw new Error(name + " could not be applied to " + slotNames[index].toLowerCase() + ".");
             }
             await showOutfit(updated, outfitAnimation, shownKind !== "character");
@@ -668,6 +678,10 @@ import { createMapLocator } from "./map-locator.js";
 
     async function showSavedOutfit(saved) {
         let data = await engine.player(saved.appearance, "saved", saved.name);
+        if (saved.baseKits && typeof saved.baseKits === "object") {
+            data.baseKits = Object.fromEntries(Object.entries(saved.baseKits).filter(([slot, id]) =>
+                /^(?:[46789]|1[01])$/.test(slot) && (id === null || Number.isInteger(id) && id >= 0 && id < 0x3f00)));
+        }
         if (typeof saved.sequence === "string" && Number.isInteger(saved.animation) && saved.animation >= 0) {
             data = addSequence(data, saved.animation, saved.sequence.slice(0, 150));
         }

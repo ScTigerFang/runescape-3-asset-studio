@@ -154,7 +154,7 @@ const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
         if (url.pathname === "/health" && req.method === "GET") {
-            return respond(res, 200, "rune-asset-studio-desktop/14");
+            return respond(res, 200, "rune-asset-studio-desktop/15");
         }
         if (url.pathname === "/api/studio-update" && req.method === "GET") {
             return await reportStudioUpdate(res);

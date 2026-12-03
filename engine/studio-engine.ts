@@ -16,7 +16,7 @@ import {
     Object3D, OrthographicCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from "three";
 
-const archiveId = 2773;
+const archiveId = 2779;
 let cachePromise: Promise<ThreejsSceneCache> | undefined;
 
 class StudioCacheSource extends Openrs2CacheSource {
@@ -74,7 +74,7 @@ function openCache() {
         // This build is pinned so item IDs and outfit presets always resolve to the same assets.
         const source = new StudioCacheSource({
             id: archiveId, scope: "runescape", game: "runescape", environment: "live",
-            language: "en", builds: [{ major: 951, minor: null }], timestamp: null,
+            language: "en", builds: [{ major: 952, minor: 1 }], timestamp: null,
             sources: [], valid_indexes: 0, indexes: 0, valid_groups: 0, groups: 0,
             valid_keys: 0, keys: 0, size: 0, blocks: 0, disk_store_valid: false
         });
@@ -86,11 +86,14 @@ function openCache() {
     return cachePromise;
 }
 
+const starterKits: ReadonlyArray<Readonly<Partial<Record<number, number>>>> = [
+    { 4: 466, 6: 600, 7: 632, 8: 261, 9: 84, 10: 437, 11: 14 },
+    { 4: 56, 6: 61, 7: 70, 8: 46, 9: 67, 10: 79 }
+];
+
 function starterCode(gender = 0) {
     const bodyType = gender & 1;
-    const options = bodyType
-        ? { 4: 56, 6: 61, 7: 70, 8: 46, 9: 67, 10: 79 }
-        : { 4: 466, 6: 600, 7: 632, 8: 261, 9: 84, 10: 437, 11: 14 };
+    const options = starterKits[bodyType];
     const bytes = [bodyType];
     for (let slot = 0; slot < 16; slot += 1) {
         const kit = options[slot];
@@ -121,26 +124,78 @@ function convertPublicAppearance(code: string) {
     return Buffer.concat([Buffer.from(bytes), input.subarray(cursor)]);
 }
 
+function occupiedSlots(item: { equipId?: number | null; unknown_1B?: number | null }) {
+    // Item opcodes 14 and 27 identify the extra avatar slots occupied by the gear.
+    return [item.equipId, item.unknown_1B].filter((slot): slot is number => slot != null);
+}
+
 async function player(code: string, format: "saved" | "public", name: string) {
     if (!/^[A-Za-z0-9*+/_=-]{25,2000}$/.test(code)) throw new Error("Enter a valid appearance code.");
     const cache = await openCache();
     const data = format === "public" ? convertPublicAppearance(code) : avatarStringToBytes(code);
     const result = await avatarToModel(cache.engine, data, false);
     if (!result.info.avatar || !result.models?.length) {
-        throw new Error("This appearance has no player outfit in build 951.");
+        throw new Error("This appearance has no player outfit in the selected cache.");
     }
-    return { ...result, name, code: bytesToAvatarString(data) };
+    const avatar = result.info.avatar;
+    const definitions = await Promise.all(avatar.slots.map(({ slot }) =>
+        slot?.type === "item" ? cache.engine.getObject("items", slot.id) : null));
+    const coveredSlots = new Map<number, string>();
+    definitions.forEach((definition, index) => {
+        if (!definition) return;
+        for (const slot of occupiedSlots(definition)) {
+            if (slot !== index && avatar.slots[slot]?.slot && !coveredSlots.has(slot)) {
+                coveredSlots.set(slot, avatar.slots[index].slot.name);
+            }
+        }
+    });
+
+    let visible = result;
+    if (coveredSlots.size) {
+        // Keep the original slots and overrides for editing, saving, and restoring covered parts.
+        const slots = avatar.slots.map((slot, index) =>
+            coveredSlots.has(index) ? { slot: null, cust: null } : slot) as typeof avatar.slots;
+        visible = await avatarToModel(cache.engine, writeAvatar({ ...avatar, slots }, result.info.gender, null), false);
+    }
+    return { ...result, models: visible.models, anims: visible.anims, coveredSlots, name, code: bytesToAvatarString(data) };
 }
 
 async function editPlayer(current, change) {
     const avatar = current.info.avatar;
     const slots = avatar.slots.slice();
+    const baseKits = { ...current.baseKits };
+    const defaults = starterKits[current.info.gender & 1];
     if (change.slot !== undefined) {
-        slots[change.slot] = { slot: change.item, cust: null };
+        const index = change.slot;
+        const previous = slots[index].slot;
+        let item = change.item;
+        if (Object.hasOwn(defaults, index)) {
+            if (item?.type === "item" && previous?.type !== "item") {
+                baseKits[index] = previous?.type === "kit" ? previous.id : null;
+            } else if (item?.type !== "item") {
+                if (!item && previous?.type === "item") {
+                    const id = Object.hasOwn(baseKits, index) ? baseKits[index] : defaults[index];
+                    if (id != null) item = { type: "kit", id };
+                }
+                delete baseKits[index];
+            }
+        }
+        slots[index] = { slot: item, cust: null };
+        const mainHand = 3;
+        const offHand = 5;
+        if (change.item?.type === "item" && (change.slot === mainHand || change.slot === offHand) &&
+            slots[mainHand].slot?.type === "item" && slots[offHand].slot?.type === "item") {
+            const { engine } = await openCache();
+            const weapon = await engine.getObject("items", slots[mainHand].slot.id);
+            if (occupiedSlots(weapon).includes(offHand)) {
+                const otherHand = change.slot === mainHand ? offHand : mainHand;
+                slots[otherHand] = { slot: null, cust: null };
+            }
+        }
     }
     const updated = { ...avatar, ...change.colors, slots };
     const code = bytesToAvatarString(writeAvatar(updated, current.info.gender, null));
-    return player(code, "saved", current.name);
+    return { ...await player(code, "saved", current.name), baseKits };
 }
 
 async function kitsFor(slot: number, gender: number) {
