@@ -141,7 +141,7 @@ h2 { font-size: 17px; font-weight: 650; }
 .error, .statusbar .error { color: #f2ab8b; }
 dialog { width: min(460px, calc(100% - 28px)); background: var(--panel); color: var(--text); border: 1px solid #596153; border-radius: 11px; padding: 17px; }
 dialog::backdrop { background: #080c0999; }
-#player-form { display: grid; gap: 11px; }
+#player-form, #cache-picker[open] { display: grid; gap: 11px; }
 #animation-dialog { position: fixed; inset: auto; margin: 0; z-index: 5; width: min(356px, calc(100% - 16px)); max-height: min(68vh, 610px); box-shadow: 0 10px 36px #0008; }
 #animation-dialog[open] { display: grid; grid-template-rows: auto auto auto auto auto minmax(0, 1fr); gap: 10px; }
 #animation-titlebar { justify-content: flex-start; cursor: grab; touch-action: none; user-select: none; }

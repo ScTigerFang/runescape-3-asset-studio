@@ -1,5 +1,6 @@
 import * as esbuild from "./esbuild.js";
 import { modules } from "./vendor.js";
+import { attachCachePicker } from "../cache-picker.js";
 
 const message = document.getElementById("loading-text");
 const retry = document.getElementById("retry-engine");
@@ -124,6 +125,7 @@ async function start() {
     });
     code = result.outputFiles[0].text;
   }
+  globalThis.RuneStudioCache = activeCache;
   globalThis.RuneStudioModules = modules;
   globalThis.RuneStudioFetch = globalThis.fetch.bind(globalThis);
   globalThis.Buffer = modules.buffer.Buffer;
@@ -146,6 +148,7 @@ async function start() {
   await import("../studio.js");
 }
 
+const activeCache = attachCachePicker();
 retry.addEventListener("click", () => location.reload());
 start().catch(error => {
   const details = error.errors?.slice(0, 4).map(entry => entry.text).join(" · ") || error.message;

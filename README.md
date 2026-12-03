@@ -24,7 +24,11 @@ The version and build ID are shown beneath the Studio title. Studio checks for n
 - Open **Showcase** to frame a thumbnail, use green screen, or save a transparent PNG. Choose **Record video**, optionally turn the model, then choose **Stop recording** to save. Opaque video uses MP4 or WebM depending on browser support. The Transparent background uses **Record transparent MOV** to save ProRes 4444 with alpha for editors such as DaVinci Resolve. For Windows Media Player playback, record an opaque MP4 with the Studio or Green screen background.
 - **Export GLB** saves the current preview and any selected animation. In Blender, open **File → Import → glTF 2.0**. In the Windows app, **Export Blender** prepares a `.blend` file with packed textures and opens the Windows Save dialog. For a custom Blender installation, set `RUNE_STUDIO_BLENDER` to your `blender.exe` path before launching Studio.
 
-Use **Save outfit** and **Open outfit** to transfer an editable Studio outfit between browsers or computers. Outfits from cache 2773 can still open with the current cache. Favorites are kept in the browser profile.
+Use **Save outfit** and **Open outfit** to transfer an editable outfit between browsers, computers, or cache snapshots. Studio keeps the last outfit for each snapshot. Favorites are kept in the browser profile.
+
+## Choose a RuneScape cache
+
+Studio checks OpenRS2 when it opens and marks the **Cache** button when a newer complete English live RS3 snapshot is available. Open **Cache**, choose a dated snapshot, then select **Use selected cache** to reload Studio. **Check for snapshots** refreshes the list on demand. Choose **Studio default** to return to the tested snapshot. Snapshots marked Preview may need a reader update.
 
 ## Community ID reference
 

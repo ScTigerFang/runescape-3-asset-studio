@@ -16,7 +16,9 @@ import {
     Object3D, OrthographicCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from "three";
 
-const archiveId = 2779;
+type StudioSnapshot = { id: number; major: number; minor: number | null; timestamp: string };
+const snapshot = (globalThis as typeof globalThis & { RuneStudioCache: StudioSnapshot }).RuneStudioCache;
+const archiveId = snapshot.id;
 let cachePromise: Promise<ThreejsSceneCache> | undefined;
 
 class StudioCacheSource extends Openrs2CacheSource {
@@ -71,10 +73,10 @@ class StudioCacheSource extends Openrs2CacheSource {
 
 function openCache() {
     cachePromise ??= (async () => {
-        // This build is pinned so item IDs and outfit presets always resolve to the same assets.
+        // Keep one archive active for the entire reader session.
         const source = new StudioCacheSource({
             id: archiveId, scope: "runescape", game: "runescape", environment: "live",
-            language: "en", builds: [{ major: 952, minor: 1 }], timestamp: null,
+            language: "en", builds: [{ major: snapshot.major, minor: snapshot.minor }], timestamp: snapshot.timestamp,
             sources: [], valid_indexes: 0, indexes: 0, valid_groups: 0, groups: 0,
             valid_keys: 0, keys: 0, size: 0, blocks: 0, disk_store_valid: false
         });

@@ -1,12 +1,14 @@
 import { createShowcase } from "./showcase.js";
 import { createMapLocator } from "./map-locator.js";
+import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
 
 (() => {
     "use strict";
 
     const engine = globalThis.RuneEngine;
     const el = id => document.getElementById(id);
-    const storageKey = "rune-studio-outfit-v1";
+    const legacyStorageKey = "rune-studio-outfit-v1";
+    const storageKey = legacyStorageKey + ":" + engine.archiveId;
     const favoriteKey = "rune-studio-favorites-v1";
     const animationFavoritePrefix = "rune-studio-animation-favorite-v1:";
     const slotNames = [
@@ -157,7 +159,7 @@ import { createMapLocator } from "./map-locator.js";
     }
 
     function validOutfit(data) {
-        if (!data || data.version !== 1 || (data.cache !== engine.archiveId && data.cache !== 2773) ||
+        if (!data || data.version !== 1 || !Number.isSafeInteger(data.cache) || data.cache <= 0 ||
             typeof data.name !== "string" || typeof data.appearance !== "string") {
             throw new Error("Choose an outfit file saved by RuneScape 3 Asset Studio by TigerFang.");
         }
@@ -1201,8 +1203,17 @@ import { createMapLocator } from "./map-locator.js";
             wire();
             setLibrary("items");
             let saved;
-            try { saved = validOutfit(JSON.parse(localStorage.getItem(storageKey))); }
-            catch { saved = null; }
+            try {
+                const stored = localStorage.getItem(storageKey);
+                if (stored) saved = validOutfit(JSON.parse(stored));
+                else {
+                    const legacy = JSON.parse(localStorage.getItem(legacyStorageKey));
+                    if (legacy?.cache === engine.archiveId ||
+                        (engine.archiveId === defaultSnapshot.id && legacy?.cache === previousSnapshot.id)) {
+                        saved = validOutfit(legacy);
+                    }
+                }
+            } catch { saved = null; }
             if (saved) {
                 await run("Restoring your outfit…", async () => {
                     await showSavedOutfit(saved);
