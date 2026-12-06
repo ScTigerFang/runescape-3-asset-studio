@@ -222,10 +222,13 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
     }
 
     function loadPreset(preset) {
-        const starter = preset === "starter";
-        const name = starter ? "Casual avatar" : "TigerFang";
+        const female = preset === "female";
+        const starter = preset === "starter" || female;
+        const name = starter ? (female ? "Female avatar" : "Casual avatar") : "TigerFang";
         return run("Loading " + name + "…", async () => {
-            const data = starter ? await engine.player(engine.starterCode(), "saved", name) : await fetchPlayerByName(name);
+            const data = starter
+                ? await engine.player(engine.starterCode(Number(female)), "saved", name)
+                : await fetchPlayerByName(name);
             await showOutfit(data);
             showStatus(name + " is ready to edit.");
             if (library === "kits") loadKits();

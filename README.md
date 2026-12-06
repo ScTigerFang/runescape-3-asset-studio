@@ -16,6 +16,8 @@ The version and build ID are shown beneath the Studio title. Studio checks for n
 
 ## Use the Studio
 
+- Under **Character outfit → Starting outfit**, choose **Female avatar** or **Male avatar** to start with that body type.
+
 - Choose **Load RS3 player or code** to look up a public photo-booth appearance by display name in the Windows app or paste a saved appearance code in either edition.
 - Search equipment by name or ID. Use **Equip** or **Swap** to build an outfit. **Remove all customizations** restores the default body kits and colors. **Undo** restores the previous outfit.
 - For the remastered metal armour, search for Rune platebody (45543), Rune full helm (45539), or Bronze platebody (1117). Name search puts wearable variants first when names match. Equipped gear covers the underlying body layers as defined in the cache. Removing armour restores the body kit it replaced.
