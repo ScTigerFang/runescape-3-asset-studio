@@ -105,9 +105,13 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         el("find-animation").disabled = !displayed || busy || shownKind === "map";
         syncFavoriteControl();
         el("preset").disabled = busy;
+        el("body-type-field").hidden = shownKind !== "character";
+        el("body-type").disabled = busy || !outfit;
+        if (outfit) el("body-type").value = outfit.info.gender & 1;
         el("hair-fit").disabled = busy || !outfit?.canAdjustHair;
         el("import-player").disabled = busy;
-        el("reset-outfit").disabled = busy || !outfit || outfit.code === engine.starterCode(outfit.info.gender);
+        el("reset-outfit").disabled = busy || !outfit ||
+            (!outfit.otherBody && outfit.code === engine.starterCode(outfit.info.gender));
         el("undo-reset").hidden = !resetBackup;
         el("undo-reset").disabled = busy;
         el("animation").disabled = !displayed || busy || el("animation").options.length < 2;
@@ -156,6 +160,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             animation: outfitAnimation,
             ...(sequence ? { sequence } : {}),
             ...(outfit.hairFit !== "auto" ? { hairFit: outfit.hairFit } : {}),
+            ...(outfit.otherBody ? { otherBody: outfit.otherBody } : {}),
             ...(Object.keys(outfit.baseKits ?? {}).length ? { baseKits: outfit.baseKits } : {})
         };
     }
@@ -245,6 +250,18 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             await showOutfit(plain, outfitAnimation);
             resetBackup = previous;
             showStatus("Customizations removed. Default body kits and colors restored.");
+        });
+    }
+
+    function switchBodyType(bodyType) {
+        const label = bodyType === 1 ? "Female" : "Male";
+        return run("Switching body type…", async () => {
+            const sequence = outfit.sequences?.[outfitAnimation];
+            let data = await engine.changeBodyType(outfit, bodyType);
+            if (sequence) data = addSequence(data, outfitAnimation, sequence);
+            await showOutfit(data, outfitAnimation, false);
+            if (library === "kits") loadKits();
+            showStatus(label + " body type applied.");
         });
     }
 
@@ -686,11 +703,17 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             sequences: { ...data.sequences, [id]: name || "Sequence " + id } };
     }
 
+    function readBaseKits(kits) {
+        if (!kits || typeof kits !== "object") return;
+        return Object.fromEntries(Object.entries(kits).filter(([slot, id]) =>
+            /^(?:[46789]|1[01])$/.test(slot) && (id === null || Number.isInteger(id) && id >= 0 && id < 0x3f00)));
+    }
+
     async function showSavedOutfit(saved) {
         let data = await engine.player(saved.appearance, "saved", saved.name, saved.hairFit);
-        if (saved.baseKits && typeof saved.baseKits === "object") {
-            data.baseKits = Object.fromEntries(Object.entries(saved.baseKits).filter(([slot, id]) =>
-                /^(?:[46789]|1[01])$/.test(slot) && (id === null || Number.isInteger(id) && id >= 0 && id < 0x3f00)));
+        data.baseKits = readBaseKits(saved.baseKits);
+        if (typeof saved.otherBody?.appearance === "string" && saved.otherBody.appearance.length <= 2000) {
+            data.otherBody = { appearance: saved.otherBody.appearance, baseKits: readBaseKits(saved.otherBody.baseKits) };
         }
         if (typeof saved.sequence === "string" && Number.isInteger(saved.animation) && saved.animation >= 0) {
             data = addSequence(data, saved.animation, saved.sequence.slice(0, 150));
@@ -1142,6 +1165,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             event.target.value = "";
             loadPreset(selected);
         });
+        el("body-type").addEventListener("change", event => switchBodyType(Number(event.target.value)));
         el("hair-fit").addEventListener("change", event => {
             const hairFit = event.target.value;
             const previous = outfit.hairFit;

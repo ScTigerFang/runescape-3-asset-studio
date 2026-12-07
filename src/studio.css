@@ -88,6 +88,7 @@ h2 { font-size: 17px; font-weight: 650; }
 .studio-heading { min-width: 0; }
 .studio-heading h2 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(21px, 2.3vw, 34px); overflow-wrap: anywhere; }
 .studio-nav { justify-content: flex-end; flex-wrap: wrap; }
+#body-type-field { font-size: 14px; white-space: nowrap; }
 .view-kind { color: var(--gold); font-size: 11px; margin-bottom: 4px; }
 .viewport {
   min-width: 0; min-height: 0; position: relative; isolation: isolate;

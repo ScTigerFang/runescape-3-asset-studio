@@ -132,12 +132,15 @@ function occupiedSlots(item: { equipId?: number | null; unknown_1B?: number | nu
 }
 
 type HairFit = "auto" | "keep" | "hide";
+type BaseKits = Partial<Record<number, number | null>>;
+type BodyProfile = { appearance: string; baseKits?: BaseKits };
 
 const headgearSlot = 0;
 const hairSlot = 8;
+const appearancePattern = /^[A-Za-z0-9*+/_=-]{25,2000}$/;
 
 async function player(code: string, format: "saved" | "public", name: string, fit: HairFit = "auto") {
-    if (!/^[A-Za-z0-9*+/_=-]{25,2000}$/.test(code)) throw new Error("Enter a valid appearance code.");
+    if (!appearancePattern.test(code)) throw new Error("Enter a valid appearance code.");
     const cache = await openCache();
     const data = format === "public" ? convertPublicAppearance(code) : avatarStringToBytes(code);
     const result = await avatarToModel(cache.engine, data, false);
@@ -197,9 +200,50 @@ async function player(code: string, format: "saved" | "public", name: string, fi
         hairFitNote, name, code: bytesToAvatarString(data) };
 }
 
+async function changeBodyType(current: Awaited<ReturnType<typeof player>> & {
+    baseKits?: BaseKits;
+    otherBody?: BodyProfile;
+}, bodyType: number) {
+    const gender = current.info.gender;
+    if ((bodyType !== 0 && bodyType !== 1) || (gender & 1) === bodyType) return current;
+
+    const { engine } = await openCache();
+    const profile = current.otherBody;
+    const previous = profile && appearancePattern.test(profile.appearance)
+        ? await avatarToModel(engine, avatarStringToBytes(profile.appearance), false)
+        : null;
+    const previousBody = previous && (previous.info.gender & 1) === bodyType ? previous.info.avatar : null;
+    const previousBaseKits = profile?.baseKits ?? {};
+    const defaults = starterKits[bodyType];
+    const kitSlots = bodyType === 1 ? slotToKitFemale : slotToKitMale;
+    const avatar = current.info.avatar;
+    const baseKits: BaseKits = {};
+    const slots = avatar.slots.map((entry, index) => {
+        const previousEntry = previousBody?.slots[index];
+        const kitId = previousEntry?.slot?.type === "item" && Object.hasOwn(previousBaseKits, index)
+            ? previousBaseKits[index]
+            : defaults[index];
+        const kit = previousEntry && previousEntry.slot?.type !== "item"
+            ? previousEntry
+            : { slot: kitId == null ? null : { type: "kit", id: kitId }, cust: null };
+
+        if (entry.slot?.type !== "item") return kit;
+        if (kitSlots[index] !== undefined) baseKits[index] = kit.slot?.id ?? null;
+        return entry;
+    }) as typeof avatar.slots;
+
+    const name = ["Casual avatar", "Female avatar"].includes(current.name)
+        ? (bodyType === 1 ? "Female avatar" : "Casual avatar")
+        : current.name;
+    const code = bytesToAvatarString(writeAvatar({ ...avatar, slots }, (gender & ~1) | bodyType, null));
+    const updated = await player(code, "saved", name, current.hairFit);
+    return { ...updated, baseKits, otherBody: { appearance: current.code, baseKits: current.baseKits } };
+}
+
 async function editPlayer(current, change) {
     if (change.hairFit !== undefined) {
-        return { ...await player(current.code, "saved", current.name, change.hairFit), baseKits: current.baseKits };
+        return { ...await player(current.code, "saved", current.name, change.hairFit),
+            baseKits: current.baseKits, otherBody: current.otherBody };
     }
     const avatar = current.info.avatar;
     const slots = avatar.slots.slice();
@@ -235,7 +279,7 @@ async function editPlayer(current, change) {
     }
     const updated = { ...avatar, ...change.colors, slots };
     const code = bytesToAvatarString(writeAvatar(updated, current.info.gender, null));
-    return { ...await player(code, "saved", current.name, current.hairFit), baseKits };
+    return { ...await player(code, "saved", current.name, current.hairFit), baseKits, otherBody: current.otherBody };
 }
 
 async function kitsFor(slot: number, gender: number) {
@@ -733,6 +777,6 @@ function colorCss(value: number) {
 }
 
 Object.assign(globalThis, { RuneEngine: {
-    archiveId, starterCode, openCache, player, editPlayer, kitsFor, asset, catalog,
+    archiveId, starterCode, openCache, player, editPlayer, changeBodyType, kitsFor, asset, catalog,
     findAnimations, mapTiles, loadMap, makeViewport, colorCss
 } });
