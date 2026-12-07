@@ -2,6 +2,8 @@
 
 Build RuneScape 3 outfits, preview animations, explore cached maps, and export models and scenery for Blender. [Open the browser edition](https://studio.the-tigerfang.com/) · [Download for Windows](https://github.com/ScTigerFang/runescape-3-asset-studio/releases/latest)
 
+[Watch the Asset Studio tutorial on YouTube](https://youtu.be/bYea8Y9igO4)
+
 RuneScape 3 Asset Studio is an unofficial fan project by TigerFang, independently maintained without Jagex affiliation or endorsement. RuneScape and its game assets belong to Jagex.
 
 ## Download for Windows
