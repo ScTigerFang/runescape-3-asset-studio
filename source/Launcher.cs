@@ -9,7 +9,7 @@ internal static class Launcher
 {
     private const int DefaultPort = 47361;
     private const string AppTitle = "RuneScape 3 Asset Studio by TigerFang";
-    private const string HealthMarker = "rune-asset-studio-desktop/17";
+    private const string HealthMarker = "rune-asset-studio-desktop/18";
 
     [STAThread]
     private static int Main(string[] args)

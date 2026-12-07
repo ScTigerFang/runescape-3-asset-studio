@@ -105,6 +105,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         el("find-animation").disabled = !displayed || busy || shownKind === "map";
         syncFavoriteControl();
         el("preset").disabled = busy;
+        el("hair-fit").disabled = busy || !outfit?.canAdjustHair;
         el("import-player").disabled = busy;
         el("reset-outfit").disabled = busy || !outfit || outfit.code === engine.starterCode(outfit.info.gender);
         el("undo-reset").hidden = !resetBackup;
@@ -154,6 +155,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             appearance: outfit.code,
             animation: outfitAnimation,
             ...(sequence ? { sequence } : {}),
+            ...(outfit.hairFit !== "auto" ? { hairFit: outfit.hairFit } : {}),
             ...(Object.keys(outfit.baseKits ?? {}).length ? { baseKits: outfit.baseKits } : {})
         };
     }
@@ -534,9 +536,10 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             equipment.textContent = name || "Empty";
             filter.append(label, equipment);
             const coveringItem = outfit.coveredSlots?.get(index);
-            if (coveringItem) {
+            const fitNote = index === 8 ? outfit.hairFitNote : undefined;
+            if (coveringItem || fitNote) {
                 const note = document.createElement("span");
-                note.textContent = "Covered by " + coveringItem;
+                note.textContent = coveringItem ? "Covered by " + coveringItem : fitNote;
                 filter.append(note);
             }
             li.append(filter);
@@ -552,6 +555,8 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
 
     function renderOutfit() {
         renderSlots();
+        el("hair-fit-field").hidden = !outfit.canAdjustHair;
+        el("hair-fit").value = outfit.hairFit;
         el("palette").hidden = false;
         el("colors").replaceChildren(...colorFields.map(([name, key, group]) => {
             const palette = outfit.info.kitcolors[group];
@@ -682,7 +687,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
     }
 
     async function showSavedOutfit(saved) {
-        let data = await engine.player(saved.appearance, "saved", saved.name);
+        let data = await engine.player(saved.appearance, "saved", saved.name, saved.hairFit);
         if (saved.baseKits && typeof saved.baseKits === "object") {
             data.baseKits = Object.fromEntries(Object.entries(saved.baseKits).filter(([slot, id]) =>
                 /^(?:[46789]|1[01])$/.test(slot) && (id === null || Number.isInteger(id) && id >= 0 && id < 0x3f00)));
@@ -1136,6 +1141,17 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             const selected = event.target.value;
             event.target.value = "";
             loadPreset(selected);
+        });
+        el("hair-fit").addEventListener("change", event => {
+            const hairFit = event.target.value;
+            const previous = outfit.hairFit;
+            run("Updating hair fit…", async () => {
+                const sequence = outfit.sequences?.[outfitAnimation];
+                let data = await engine.editPlayer(outfit, { hairFit });
+                if (sequence) data = addSequence(data, outfitAnimation, sequence);
+                await showOutfit(data, outfitAnimation, shownKind !== "character");
+                showStatus("Hair fit updated.");
+            }, () => { event.target.value = previous; });
         });
         el("reset-outfit").addEventListener("click", resetOutfit);
         el("undo-reset").addEventListener("click", undoOutfitReset);

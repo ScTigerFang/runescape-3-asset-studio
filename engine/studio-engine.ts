@@ -131,7 +131,12 @@ function occupiedSlots(item: { equipId?: number | null; unknown_1B?: number | nu
     return [item.equipId, item.unknown_1B].filter((slot): slot is number => slot != null);
 }
 
-async function player(code: string, format: "saved" | "public", name: string) {
+type HairFit = "auto" | "keep" | "hide";
+
+const headgearSlot = 0;
+const hairSlot = 8;
+
+async function player(code: string, format: "saved" | "public", name: string, fit: HairFit = "auto") {
     if (!/^[A-Za-z0-9*+/_=-]{25,2000}$/.test(code)) throw new Error("Enter a valid appearance code.");
     const cache = await openCache();
     const data = format === "public" ? convertPublicAppearance(code) : avatarStringToBytes(code);
@@ -152,17 +157,50 @@ async function player(code: string, format: "saved" | "public", name: string) {
         }
     });
 
+    const hairFit = fit === "keep" || fit === "hide" ? fit : "auto";
+    const headgear = avatar.slots[headgearSlot];
+    const head = avatar.slots[hairSlot];
+    const female = Boolean(result.info.gender & 1);
+    const headgearDefinition = definitions[headgearSlot];
+    const hatModel = (female ? headgearDefinition?.femaleModels_0 : headgearDefinition?.maleModels_0)?.id;
+    const bodypart = (female ? slotToKitFemale : slotToKitMale)[hairSlot];
+    let canAdjustHair = false;
+    let fittedKit: number | undefined;
+    if (hatModel != null && !coveredSlots.has(headgearSlot) && !coveredSlots.has(hairSlot) &&
+        head.slot?.type === "kit" && head.slot.models.length > 2 && !head.cust) {
+        const face = head.slot.models.at(-1);
+        const baldKit = female ? 45 : 0;
+        const bald = await cache.engine.getObject("identitykit", baldKit);
+        canAdjustHair = bald?.bodypart === bodypart && bald.models?.length === 1 && bald.models[0] === face;
+        if (canAdjustHair && hairFit === "hide") fittedKit = baldKit;
+        // This wizard-hat mesh has no hair-coverage flag. Kit 203 is the fitted version of kit 50.
+        if (hairFit === "auto" && female && hatModel === 377 && !headgear.cust?.model &&
+            head.slot.id === 50 && head.slot.models[0] === 140773) {
+            const fitted = await cache.engine.getObject("identitykit", 203);
+            if (fitted?.bodypart === bodypart && fitted.models?.[0] === 140777 && fitted.models.at(-1) === face) {
+                fittedKit = 203;
+            }
+        }
+    }
+
     let visible = result;
-    if (coveredSlots.size) {
+    if (coveredSlots.size || fittedKit !== undefined) {
         // Keep the original slots and overrides for editing, saving, and restoring covered parts.
         const slots = avatar.slots.map((slot, index) =>
             coveredSlots.has(index) ? { slot: null, cust: null } : slot) as typeof avatar.slots;
+        if (fittedKit !== undefined) slots[hairSlot] = { slot: { type: "kit", id: fittedKit }, cust: null };
         visible = await avatarToModel(cache.engine, writeAvatar({ ...avatar, slots }, result.info.gender, null), false);
     }
-    return { ...result, models: visible.models, anims: visible.anims, coveredSlots, name, code: bytesToAvatarString(data) };
+    const hairFitNote = fittedKit === undefined ? undefined :
+        (hairFit === "hide" ? "Hair hidden under " : "Hair fitted under ") + headgear.slot.name;
+    return { ...result, models: visible.models, anims: visible.anims, coveredSlots, hairFit, canAdjustHair,
+        hairFitNote, name, code: bytesToAvatarString(data) };
 }
 
 async function editPlayer(current, change) {
+    if (change.hairFit !== undefined) {
+        return { ...await player(current.code, "saved", current.name, change.hairFit), baseKits: current.baseKits };
+    }
     const avatar = current.info.avatar;
     const slots = avatar.slots.slice();
     const baseKits = { ...current.baseKits };
@@ -197,7 +235,7 @@ async function editPlayer(current, change) {
     }
     const updated = { ...avatar, ...change.colors, slots };
     const code = bytesToAvatarString(writeAvatar(updated, current.info.gender, null));
-    return { ...await player(code, "saved", current.name), baseKits };
+    return { ...await player(code, "saved", current.name, current.hairFit), baseKits };
 }
 
 async function kitsFor(slot: number, gender: number) {
