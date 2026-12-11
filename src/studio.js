@@ -198,7 +198,9 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
             outfitAnimation = currentAnimation;
             writeLocalOutfit();
         }
-        el("current-title").textContent = data.name;
+        const assetId = data.reference?.id;
+        const title = kind === "models" ? "Model" : data.name;
+        el("current-title").textContent = assetId == null ? title : title + "(" + assetId + ")";
         el("view-kind").textContent = kind === "character" ? "Character preview" : titles[kind];
         const meshCount = kind === "map" ? data.meshCount : model.loaded.modeldata.meshes.length;
         el("mesh-count").textContent = (kind === "map" ? data.chunkCount + (data.chunkCount === 1 ? " map square · " : " map squares · ") : "") +
