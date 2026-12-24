@@ -1,5 +1,5 @@
 import { createShowcase } from "./showcase.js";
-import { createMapLocator } from "./map-locator.js";
+import { bossArenas, createMapLocator } from "./map-locator.js";
 import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
 
 (() => {
@@ -101,6 +101,7 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         el("back-to-map").hidden = shownKind !== "locs" || !lastMap;
         el("back-to-map").disabled = busy;
         el("load-map").disabled = busy;
+        el("boss-arena").disabled = busy;
         el("animation-controls").hidden = shownKind === "map";
         el("find-animation").disabled = !displayed || busy || shownKind === "map";
         syncFavoriteControl();
@@ -651,6 +652,16 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         };
     }
 
+    function setMapLocation({ x, y, level, name }) {
+        el("map-x").value = x;
+        el("map-z").value = y;
+        el("map-level").value = level;
+        el("map-preset").value = "custom";
+        mapLocationName = name;
+        mapLocationChosen = true;
+        mapGrid();
+    }
+
     function loadMap(options) {
         return run("Loading terrain and scenery for " + options.name + "…", async () => {
             const map = await engine.loadMap(options);
@@ -1113,16 +1124,26 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
                 const cells = await engine.mapTiles(east, north);
                 return cells.some(cell => cell.x === east && cell.z === north && cell.present);
             },
-            useLocation({ x, y, level, name }) {
-                el("map-x").value = x;
-                el("map-z").value = y;
-                el("map-level").value = level;
-                el("map-preset").value = "custom";
-                mapLocationName = name;
-                mapLocationChosen = true;
-                mapGrid();
+            useLocation(location) {
+                setMapLocation(location);
                 el("load-map").focus();
             }
+        });
+        const bossSelect = el("boss-arena");
+        const arenasByName = new Map(bossArenas.map(arena => [arena.boss, arena]));
+        for (const arena of arenasByName.values()) {
+            const unavailable = arena.x === undefined;
+            const label = unavailable ? arena.boss + " (coordinates unavailable)" : arena.name;
+            const option = new Option(label, arena.boss);
+            option.disabled = unavailable;
+            bossSelect.add(option);
+        }
+        bossSelect.addEventListener("change", () => {
+            const arena = arenasByName.get(bossSelect.value);
+            bossSelect.value = "";
+            if (arena?.x === undefined || busy) return;
+            setMapLocation(arena);
+            loadMap(mapOptions());
         });
         el("find-map-location").addEventListener("click", () => {
             if (!el("map-x").reportValidity() || !el("map-z").reportValidity()) return;

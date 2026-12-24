@@ -4,6 +4,80 @@ const labelsRoot = "https://raw.githubusercontent.com/mejrs/data_rs3/master/";
 const maxX = 8191;
 const maxY = 12799;
 
+// Roster: https://runescape.wiki/w/Bosses and https://runescape.wiki/w/Soul_Reaper
+// Cache tiles are taken from encounter and access maps, applying Wiki map offsets where needed.
+// https://runescape.wiki/w/Module:Map_coordinates/transform-data.json
+export const bossArenas = [
+    ["Amascut, the Devourer", 3153, 2726, 0, "Golden Palace entrance"],
+    ["The Ambassador", 5411, 9186, 0],
+    ["Araxxi", 4591, 6265, 1],
+    ["Arch-Glacor", 1751, 1102, 0, "Aqueduct Portal"],
+    ["Astellarn", 4972, 9138, 0],
+    ["The Barrows Brothers", 3565, 3288, 0, "Barrows mounds"],
+    ["The Barrows: Rise of the Six", 3542, 3311, 0, "Well entrance"],
+    ["Beastmaster Durzag", 4315, 828, 0],
+    ["Black Stone Dragon", 4912, 9033, 0],
+    ["Chaos Elemental", 3261, 3927, 0],
+    ["Commander Zilyana", 2922, 5249, 0],
+    ["Corporeal Beast", 2993, 4382, 2],
+    ["Crassian Leviathan", 5471, 9118, 0],
+    ["Croesus", 1956, 1248, 0],
+    ["Dagannoth Kings", 2913, 4445, 0],
+    ["Flesh-hatcher Mhekarnahz cave", 2591, 6150, 0],
+    ["The Gate of Elidinis"],
+    ["General Graardor", 2872, 5358, 0],
+    ["The Ghrazi Blood Knights", 4076, 1610, 0, "Crimson Gate entrance"],
+    ["Giant Mole", 1757, 5228, 0],
+    ["Gregorovic", 3300, 7076, 0],
+    ["Har-Aken", 4743, 5173, 0, "Fight Kiln entrance"],
+    ["Helwyr", 3292, 6885, 0],
+    ["Hermod, the Spirit of War", 861, 1745, 1, "Citadel chamber doorway"],
+    ["Ivar, King of Bones", 3644, 1635, 0, "Hollow Hill entrance"],
+    ["Kalphite King", 3235, 2858, 0, "Exiled Kalphite Hive entrance"],
+    ["Kalphite Queen", 3474, 9496, 0],
+    ["Kerapac, the bound", 352, 160, 0],
+    ["Kezalam, the Wanderer", 1083, 1820, 1, "Sanctum entrance"],
+    ["King Black Dragon's Lair", 2272, 4700, 0],
+    ["Kree'arra", 2832, 5302, 0],
+    ["K'ril Tsutsaroth", 2921, 5322, 0],
+    ["Legiones: Primus", 1016, 641, 1],
+    ["Legiones: Secundus", 1107, 682, 1],
+    ["Legiones: Tertius", 1108, 649, 1],
+    ["Legiones: Quartus", 1163, 626, 1],
+    ["Legiones: Quintus", 1203, 630, 1],
+    ["Legiones: Sextus", 1183, 606, 1],
+    ["The Magister", 2203, 6848, 0, "Cave-side First Gate"],
+    ["Masuta the Ascended", 4080, 1691, 0, "Temple of Aminishi entrance"],
+    ["Nakatra, Devourer Eternal", 1083, 1820, 1, "Sanctum entrance"],
+    ["Nex", 2910, 5201, 0, "Prison Barrier"],
+    ["Nex, Angel of Death", 2904, 5198, 0, "Hidden Door entrance"],
+    ["Osseous", 3931, 9866, 0, "Matriarch lair entrance"],
+    ["Queen Black Dragon", 1195, 6496, 0],
+    ["Raksha, the Shadow Colossus", 5787, 2847, 1],
+    ["Rasial, the First Necromancer", 861, 1745, 1, "Citadel chamber doorway"],
+    ["Rex Matriarchs", 4022, 9792, 0, "Rex Matriarch Lair"],
+    ["The Sanctum Guardian", 4739, 9135, 1],
+    ["Seiryu the Azure Serpent", 4743, 8997, 0],
+    ["Silverquill, the Dreadhog", 3406, 7920, 0],
+    ["Solak, Guardian of the Grove", 1949, 3149, 0, "Merethiel at the entrance"],
+    ["Taraket the Necromancer", 5284, 9134, 0],
+    ["Telos, the Warden", 3813, 7053, 0, "Roots entrance"],
+    ["The Twin Furies", 3113, 7060, 0, "Barrier entrance"],
+    ["TzKal-Zuk", 992, 436, 0],
+    ["TzTok-Jad", 4448, 5152, 0, "Fight Cave"],
+    ["Verak Lith", 3368, 3890, 0, "Dragonkin Laboratory entrance"],
+    ["Vermyx, Brood Mother", 1083, 1820, 1, "Sanctum entrance"],
+    ["Vindicta & Gorvek", 3111, 6895, 0, "Barrier entrance"],
+    ["Vorago", 3038, 6128, 0, "Borehole lobby"],
+    ["Yakamaru", 4365, 853, 0, "Liberation of Mazcab"],
+    ["Zamorak, Lord of Chaos", 1662, 1648, 0, "Undercity entrance"],
+    ["Zemouregal & Vorkath", 3310, 3564, 0, "Fort Forinthry statue"]
+].map(([boss, x, y, level, detail]) => ({
+    boss, x, y, level,
+    name: detail ? boss + " (" + detail + ")" : boss,
+    type: detail ? "Boss location" : "Boss arena"
+}));
+
 const landmarks = [
     ["Lumbridge", 3222, 3218, "Surface"],
     ["Varrock", 3210, 3424, "Surface"],
@@ -15,8 +89,9 @@ const landmarks = [
     ["God Wars Dungeon", 2880, 5280, "Dungeon"],
     ["Lumbridge Catacombs", 3872, 5536, "Dungeon"],
     ["Chaos Tunnels", 3204, 5504, "Dungeon"],
-    ["King Black Dragon's Lair", 2272, 4700, "Boss arena"]
-].map(([name, x, y, type]) => ({ name, x, y, level: 0, type }));
+    ["Flesh-hatcher Mhekarnahz surface entrance", 3354, 3757, "Surface"],
+].map(([name, x, y, type]) => ({ name, x, y, level: 0, type }))
+    .concat(bossArenas.filter(arena => arena.x !== undefined));
 
 function point(x, y, level, name = "") {
     if (![x, y, level].every(Number.isInteger) || x < 0 || x > maxX ||
