@@ -1132,8 +1132,8 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         const bossSelect = el("boss-arena");
         const arenasByName = new Map(bossArenas.map(arena => [arena.boss, arena]));
         for (const arena of arenasByName.values()) {
-            const unavailable = arena.x === undefined;
-            const label = unavailable ? arena.boss + " (coordinates unavailable)" : arena.name;
+            const unavailable = arena.x === undefined || arena.type === "Boss location";
+            const label = unavailable ? arena.boss + " (arena coordinates unavailable)" : arena.name;
             const option = new Option(label, arena.boss);
             option.disabled = unavailable;
             bossSelect.add(option);
@@ -1141,7 +1141,8 @@ import { defaultSnapshot, previousSnapshot } from "./cache-picker.js";
         bossSelect.addEventListener("change", () => {
             const arena = arenasByName.get(bossSelect.value);
             bossSelect.value = "";
-            if (arena?.x === undefined || busy) return;
+            if (arena?.x === undefined || arena.type === "Boss location" || busy) return;
+            if (arena.size) el("map-size").value = arena.size;
             setMapLocation(arena);
             loadMap(mapOptions());
         });
